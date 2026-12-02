@@ -2536,7 +2536,7 @@
     function formatItem(rawItem, type, defaultSpec, sourceOrder = 0) {
       const item = rawItem && typeof rawItem === "object" ? rawItem : {};
       const name = cleanValue(item.name) || "名称未設定";
-      const code = cleanValue(item.code);
+      const code = cleanValue(item.portal_product_code || item.code);
       const rarity = cleanValue(item.rarity);
       const spec = cleanValue(item.spec) || defaultSpec;
       const masterId = cleanValue(item.id);
@@ -2560,9 +2560,9 @@
         item.is_capped === true ||
         ["true", "1", "yes", "on", "上限", "到達"].includes(cappedValue);
       const boostedValue = String(item.is_boosted ?? "").trim().toLowerCase();
-      const isBoosted =
-        item.is_boosted === true ||
-        ["true", "1", "yes", "on"].includes(boostedValue);
+      const isClosed = item.is_closed === true || item.status === "受付終了" || item.portal_change === "受付終了";
+      const isAsk = !isClosed && (item.is_ask === true || item.portal_change === "ASK" || cleanValue(item.price_max || item.price_a).toUpperCase() === "ASK");
+      const isBoosted = !isClosed && !isAsk && (item.is_boosted === true || ["true", "1", "yes", "on"].includes(boostedValue));
 
       const legacyFavId = name + "::" + code + "::" + (rarity || spec || defaultSpec);
       const stableSeed = masterId
@@ -2584,6 +2584,8 @@
         reading,
         sortKey,
         is_capped: isCapped,
+        is_closed: isClosed,
+        is_ask: isAsk,
         is_boosted: isBoosted,
         sourceOrder,
         stableKey,
@@ -3063,7 +3065,7 @@
       }
       const status = getStatus(item);
       badges.appendChild(createBadge(status.label, status.tone));
-      if (item.is_capped) badges.appendChild(createBadge("価格変動／終了", "warning"));
+      if (item.is_capped && !item.portal_change && !item.is_closed && !item.is_ask) badges.appendChild(createBadge("価格変動／終了", "warning"));
 
       topLine.append(badges, createFavoriteButton(item));
 
@@ -3101,7 +3103,7 @@
       );
       const hint = document.createElement("span");
       hint.className = "copy-hint";
-      hint.textContent = "タップでコピー";
+      hint.textContent = item.is_closed || item.is_ask ? "金額未確定" : "タップでコピー";
       pricePanel.appendChild(hint);
       content.appendChild(pricePanel);
 
@@ -3143,7 +3145,7 @@
         statusCell.appendChild(document.createElement("br"));
         statusCell.appendChild(createBadge("⚠ 状態減額大", "regulation-alert"));
       }
-      if (item.is_capped) {
+      if (item.is_capped && !item.portal_change && !item.is_closed && !item.is_ask) {
         statusCell.appendChild(document.createElement("br"));
         statusCell.appendChild(createBadge("価格変動／終了", "warning"));
       }
@@ -3273,8 +3275,10 @@
       button.type = "button";
       button.className = "meta-copy";
       button.textContent = label + "：" + value;
-      button.title = label + "をコピー";
-      button.addEventListener("click", () => copyValue(value, label));
+      const unavailable = ["受付終了","ASK","ASK（店頭確認）"].includes(cleanValue(value));
+      button.disabled = unavailable;
+      button.title = unavailable ? cleanValue(value) : label + "をコピー";
+      if (!unavailable) button.addEventListener("click", () => copyValue(value, label));
       return button;
     }
 
@@ -3322,6 +3326,7 @@
     function createSubPrices(item) {
       const container = document.createElement("div");
       container.className = "sub-prices";
+      if (item.is_closed || item.is_ask) return container;
 
       // 状態A-、状態B～Dが設定されている場合は、状態減額価格を重複表示しない
       const hasDetailedStatePrice =
@@ -3386,6 +3391,8 @@
 
     function createRuleText(item) {
       const text = document.createElement("span");
+      if (item.is_closed || item.is_ask) { text.textContent = item.is_closed ? "現在は受付終了しています。" : "価格を店頭で確認してください。"; return text; }
+      if (item.portal_change === "価格変更" || item.portal_change === "新規") { text.textContent = "ポータルの最新価格。状態別価格は必要に応じて確認してください。"; return text; }
 
       if (item.type === "sotai") {
         text.textContent = "自店価格を使用してください。ラッシュ価格は参考情報です。";
@@ -3402,6 +3409,7 @@
     }
 
     function appendTableDetails(cell, item) {
+      if (item.is_closed || item.is_ask) return;
       // 状態A-または状態B～Dが設定されている場合は、状態減額価格を重複表示しない
       const hasDetailedStatePrice =
         hasValue(item.price_a_minus) ||
@@ -3470,6 +3478,10 @@
     }
 
     function getStatus(item) {
+      if (item.is_closed) return {label:"受付終了",tone:"danger"};
+      if (item.is_ask) return {label:"ASK・要確認",tone:"warning"};
+      if (item.portal_change === "新規") return {label:"新規買取",tone:"success"};
+      if (item.portal_change === "価格変更") return {label:"価格変更",tone:"warning"};
       if (item.type === "sotai") {
         return { label: "価格掲載", tone: "neutral" };
       }
@@ -3483,6 +3495,8 @@
     }
 
     function currentPriceValue(item) {
+      if (item.is_closed) return "受付終了";
+      if (item.is_ask) return "ASK";
       if (item.type === "sotai") return item.price_a;
       if (hasValue(item.price_max)) return item.price_max;
       if (hasValue(item.price_a)) return item.price_a;
@@ -3490,6 +3504,7 @@
     }
 
     function currentPriceLabel(item) {
+      if (item.is_closed || item.is_ask || item.portal_change) return "現在の買取価格";
       if (item.type === "sotai") return "状態A 買取価格";
       return "上限買取金額";
     }
