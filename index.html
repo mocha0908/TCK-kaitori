@@ -1909,7 +1909,7 @@
     .guarantee-image-card.portrait img { width:min(100%,500px) }
     /* TCK 2.0: high density workstation, compact controls, explicit updates. */
     [hidden]{display:none!important}.header-inner{padding-top:12px;padding-bottom:12px}.search-inner{padding-top:8px;padding-bottom:5px}.filter-block{padding:7px 10px;gap:8px}.result-summary{padding:9px 12px}.page-main{padding-top:10px}.table-wrap table{table-layout:fixed}.table-wrap thead th{padding:8px 6px}.table-wrap tbody td{padding:6px 7px}.table-product-name{font-weight:750}.table-image-button{max-width:42px;max-height:60px}.table-details{font-size:.75rem;line-height:1.35}.table-detail-line{display:inline-flex;gap:4px;margin:2px 10px 2px 0;white-space:nowrap}.table-current-label{font-size:.68rem}.table-price-button{font-size:1rem}.result-card{box-shadow:none}.status-closed td,.result-card.status-closed{background:color-mix(in srgb,var(--border) 22%,var(--surface,white))!important}.status-new td,.result-card.status-new{background:color-mix(in srgb,#8ab5ec 10%,var(--surface,white))!important}.status-change td,.result-card.status-change{background:color-mix(in srgb,#f4c294 12%,var(--surface,white))!important}.price-comparison{font-size:.72rem;color:var(--muted);line-height:1.4;margin-top:4px;font-weight:700}.price-comparison.up{color:#14774d}.price-comparison.down{color:#a63a36}.state-check{color:#9d611f;font-size:.72rem;font-weight:800}.batch-panel{margin:4px 16px 8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface,white)}.batch-panel summary{font-weight:750;cursor:pointer;font-size:.78rem}.batch-panel textarea{display:block;width:100%;min-height:74px;padding:8px;margin-top:8px;border:1px solid var(--border);border-radius:7px;background:var(--surface,white);color:var(--text);font:inherit}.batch-actions{display:flex;gap:8px;margin-top:6px}.batch-actions button,.density-button{border:1px solid var(--border);border-radius:7px;padding:6px 12px;background:var(--surface,white);color:var(--text);cursor:pointer;font-weight:750}.density-button.active{background:#e8f0ff;color:#1854ae}.staff-hours{font-size:.72rem;color:var(--muted);margin:3px 0}.has-query #initialBar,.has-query #initialBarParent{display:none}.has-query .filter-block:first-child{display:none}.dense tbody td{padding:2px 5px}.dense .table-image-button{max-height:43px;max-width:35px}.dense .table-product-meta{margin-top:2px}.dense .table-details{font-size:.68rem}.dense .table-detail-line{margin:1px 5px 1px 0}.dense .result-card{padding:5px}.table-price-button:disabled,.price-copy:disabled{color:var(--muted);cursor:not-allowed;box-shadow:none;opacity:.85}
-    .has-query .filter-block:has(#initialBar){display:none}.staff-hours:empty{display:none}.batch-panel:not([open]){border-color:transparent;padding:2px 8px}.dense .table-wrap tbody td{padding:4px 6px}
+    .has-query .filter-block:has(#initialBar){display:none}.staff-hours:empty{display:none}.batch-panel:not([open]){border-color:transparent;padding:2px 8px}.dense .table-wrap tbody td{padding:4px 6px}.result-area.loading-filters{opacity:.45;pointer-events:none}
   </style>
 </head>
 <body>
@@ -2400,6 +2400,7 @@
     async function staffFetchCategory(m,cat){const meta=m.categories[cat];if(!meta?.count)return [];const key=cat+":"+meta.version;if(state.feedCache.has(key))return state.feedCache.get(key);if(state.pending.has(key))return state.pending.get(key);const p=(async()=>{const {data}=await staffFetchJson(CONFIG.feedBase+meta.path+"?v="+encodeURIComponent(meta.version));if(data.version!==meta.version||!Array.isArray(data.items)||data.items.length!==meta.count)throw Error("分割データのバージョン不一致");state.feedCache.set(key,data.items);return data.items;})();state.pending.set(key,p);try{return await p;}finally{state.pending.delete(key);}}
     function staffHydrateCategory(cat,rows){database[cat]=rows.map((item,i)=>formatItem(item,cat,cat==="psa"?"PSA10":cat==="box"?"BOX":"",i));state.loaded.add(cat);}
     function staffRebuild(){database.all=FEED_CATS.flatMap(k=>database[k]);migrateFavorites();}
+    function staffPruneCache(){if(state.feedManifest){const keep=new Set(FEED_CATS.map(k=>k+":"+state.feedManifest.categories[k]?.version));for(const key of state.feedCache.keys())if(!keep.has(key))state.feedCache.delete(key);}}
     function staffFavoriteCats(){return legacyFavorites.size?FEED_CATS:[...new Set([...favoriteKeys].map(k=>k.split("::")[0]).filter(k=>FEED_CATS.includes(k)))];}
     async function staffEnsure(cats){const m=state.feedManifest;if(!m)return;const need=[...new Set(cats)].filter(k=>FEED_CATS.includes(k)&&!state.loaded.has(k));if(!need.length)return;const data=await Promise.all(need.map(k=>staffFetchCategory(m,k)));if(state.feedManifest!==m)return;need.forEach((k,i)=>staffHydrateCategory(k,data[i]));staffRebuild();}
     function renderStaffHours(store){if(!store)return;const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const h=(store.schedule||[]).find(x=>x.date===today)||(store.schedule||[]).find(x=>x.date==="通常")||store;elements.staffHours.textContent=h.closed?"本日休業":`本日 ${h.open}–${h.close} ／ ${[["PSA",h.psaDeadline],["BOX",h.boxDeadline],["素体",h.sotaiDeadline]].filter(x=>x[1]).map(x=>x.join(" ")).join(" / ")} 受付終了`+(h.note?" ／ "+h.note:"");}
@@ -2429,7 +2430,7 @@
         const selected=FEED_CATS.includes(state.currentTab)&&payload.categories[state.currentTab]?.count?state.currentTab:first;
         const cats=[...new Set([...state.loaded,...staffFavoriteCats(),selected,...(elements.keyword.value||state.batchIds?FEED_CATS:[])])].filter(k=>FEED_CATS.includes(k));
         const results=await Promise.all(cats.map(k=>staffFetchCategory(payload,k)));
-        state.feedManifest=payload;state.loaded.clear();FEED_CATS.forEach(k=>database[k]=[]);cats.forEach((k,i)=>staffHydrateCategory(k,results[i]));staffRebuild();renderStaffHours(payload.store);
+        state.feedManifest=payload;state.loaded.clear();FEED_CATS.forEach(k=>database[k]=[]);cats.forEach((k,i)=>staffHydrateCategory(k,results[i]));staffPruneCache();staffRebuild();renderStaffHours(payload.store);
         if(state.currentTab!=="fav"&&!payload.categories[state.currentTab]?.count)state.currentTab=selected;
         state.dataUpdatedAt = updateInfo.date;
         state.portalDate = cleanValue(payload.portal_date);
@@ -2803,8 +2804,10 @@
       if(!state.feedManifest)return;
       const revision=++state.filterVersion;
       const query = elements.keyword.value.trim();
-      try{await staffEnsure(query||state.batchIds?FEED_CATS:state.currentTab==="fav"?staffFavoriteCats():[state.currentTab]);}catch(e){showToast("データの取得に失敗しました。再度お試しください");return;}
-      if(revision!==state.filterVersion)return;
+      const need=query||state.batchIds?FEED_CATS:state.currentTab==="fav"?staffFavoriteCats():[state.currentTab];
+      if(need.some(k=>!state.loaded.has(k))){elements.resultArea.classList.add("loading-filters");elements.resultArea.setAttribute("aria-busy","true");elements.hitCount.textContent="検索中";}
+      try{await staffEnsure(need);}catch(e){if(revision===state.filterVersion){elements.resultArea.classList.remove("loading-filters");elements.resultArea.removeAttribute("aria-busy");elements.hitCount.textContent="取得失敗";showToast("データの取得に失敗しました。再度お試しください");}return;}
+      if(revision!==state.filterVersion)return;elements.resultArea.classList.remove("loading-filters");elements.resultArea.removeAttribute("aria-busy");
       state.query = state.batchIds?"一括ID検索":query;
       document.body.classList.toggle("has-query",Boolean(state.query));
       elements.clearButton.classList.toggle("visible", Boolean(query||state.batchIds));
