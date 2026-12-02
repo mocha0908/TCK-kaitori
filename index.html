@@ -2309,6 +2309,12 @@
       document.addEventListener("keydown", (event) => {
         const activeTag = document.activeElement && document.activeElement.tagName;
         const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
+        const active=document.activeElement;
+        const isPrice=active&&active.matches(".table-price-button,.current-price-panel .price-copy");
+        if(!event.isComposing&&!elements.imageModal.classList.contains("open")&&(event.key==="ArrowDown"||event.key==="ArrowUp")&&(active===elements.keyword||isPrice)){
+          const buttons=[...elements.resultArea.querySelectorAll(".table-price-button:not(:disabled), .current-price-panel .price-copy:not(:disabled)")].filter(x=>x.getClientRects().length);
+          if(buttons.length){event.preventDefault();const index=buttons.indexOf(active);const next=index<0?(event.key==="ArrowDown"?0:buttons.length-1):index+(event.key==="ArrowDown"?1:-1);if(next<0){elements.keyword.focus();}else if(next<buttons.length){buttons[next].focus();buttons[next].scrollIntoView({block:"nearest"});}}
+        }
 
         if ((event.key === "/" && !isTyping)||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k")) {
           event.preventDefault();
@@ -2444,7 +2450,9 @@
         elements.loader.hidden = true;
         elements.noticeBanner.classList.remove("visible");
         buildRarityBar();
-        await applyFilters();
+        const keepY=window.scrollY;
+        await applyFilters(hadData);
+        if(hadData)requestAnimationFrame(()=>window.scrollTo(0,keepY));
         renderFreshness();
 
         if (manual) showToast("最新データを読み込みました");
@@ -2803,7 +2811,7 @@
       return database[state.currentTab] || [];
     }
 
-    async function applyFilters() {
+    async function applyFilters(preserveLimit=false) {
       if(!state.feedManifest)return;
       const revision=++state.filterVersion;
       const query = elements.keyword.value.trim();
@@ -2856,7 +2864,7 @@
 
       sortRows(rows);
       state.filteredRows = rows;
-      state.displayLimit = CONFIG.pageSize;
+      if(preserveLimit!==true)state.displayLimit = CONFIG.pageSize;
 
       buildRarityBar();
       renderTabs();
