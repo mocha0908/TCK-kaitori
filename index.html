@@ -2154,6 +2154,7 @@
       displayLimit: CONFIG.pageSize,
       matchCounts: { psa: 0, box: 0, sotai: 0, fav: 0 },
       dataUpdatedAt: null,
+      portalDate: "",
       updateSource: "",
       lastFetchAt: null,
       isLoading: false,
@@ -2409,6 +2410,7 @@
 
         hydrateDatabase(payload);
         state.dataUpdatedAt = updateInfo.date;
+        state.portalDate = cleanValue(payload.portal_date);
         state.updateSource = updateInfo.source;
         state.lastFetchAt = new Date();
         state.hasConnectionError = false;
@@ -3463,6 +3465,7 @@
     }
 
     function hasBigStateReduction(item) {
+      if (item.portal_change) return false;
       const regulation = cleanValue(
         item.regulation ??
         item["レギュレーション"] ??
@@ -3878,7 +3881,8 @@
         return;
       }
 
-      const crossedDate = !isSameLocalDate(state.dataUpdatedAt, new Date());
+      const japanDate = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+      const crossedDate = state.portalDate ? state.portalDate !== japanDate : !isSameLocalDate(state.dataUpdatedAt, new Date());
       elements.dataUpdatedAt.textContent = formatDateTime(state.dataUpdatedAt);
 
       if (state.hasConnectionError) {
