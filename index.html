@@ -2091,7 +2091,7 @@
 
     const CONFIG = Object.freeze({
       feedBase: "https://mocha0908.github.io/TCK-kaitori/feeds/staff/",
-      refreshIntervalMs: 5 * 60 * 1000,
+      refreshIntervalMs: 60 * 1000,
       visibleRefreshThresholdMs: 60 * 1000,
       fetchTimeoutMs: 15000,
       pageSize: 50,
@@ -2426,6 +2426,8 @@
         const {data:payload,response}=await staffFetchJson(CONFIG.feedBase+"manifest.json?v="+Date.now());
         if(payload.schema!==2||!payload.categories)throw Error("データ形式が正しくありません");
         const updateInfo = extractUpdatedAt(payload, response);
+        // 同じバージョンなら検索結果・表示位置を維持する。
+        if(payload.version&&state.feedManifest?.version===payload.version){Object.assign(state.feedManifest,payload);state.dataUpdatedAt=updateInfo.date;state.portalDate=cleanValue(payload.portal_date);state.updateSource=updateInfo.source;state.lastFetchAt=new Date();state.hasConnectionError=false;elements.loader.hidden=true;elements.noticeBanner.classList.remove("visible");renderStaffHours(payload.store);renderFreshness();if(manual)showToast("最新データです（変更なし）");return;}
         const first=FEED_CATS.find(k=>payload.categories[k]?.count>0)||"psa";
         const selected=FEED_CATS.includes(state.currentTab)&&payload.categories[state.currentTab]?.count?state.currentTab:first;
         const cats=[...new Set([...state.loaded,...staffFavoriteCats(),selected,...(elements.keyword.value||state.batchIds?FEED_CATS:[])])].filter(k=>FEED_CATS.includes(k));
