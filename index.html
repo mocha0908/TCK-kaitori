@@ -1907,7 +1907,10 @@
     .guarantee-image-card figcaption { margin:0 auto 6px; color:var(--text-sub); font-size:.75rem; font-weight:800 }
     .guarantee-image-card img { display:block; width:min(100%,680px); height:auto; margin:0 auto; border:1px solid var(--border); border-radius:var(--radius-sm) }
     .guarantee-image-card.portrait img { width:min(100%,500px) }
-</style>
+    /* TCK 2.0: high density workstation, compact controls, explicit updates. */
+    [hidden]{display:none!important}.header-inner{padding-top:12px;padding-bottom:12px}.search-inner{padding-top:8px;padding-bottom:5px}.filter-block{padding:7px 10px;gap:8px}.result-summary{padding:9px 12px}.page-main{padding-top:10px}.table-wrap table{table-layout:fixed}.table-wrap thead th{padding:8px 6px}.table-wrap tbody td{padding:6px 7px}.table-product-name{font-weight:750}.table-image-button{max-width:42px;max-height:60px}.table-details{font-size:.75rem;line-height:1.35}.table-detail-line{display:inline-flex;gap:4px;margin:2px 10px 2px 0;white-space:nowrap}.table-current-label{font-size:.68rem}.table-price-button{font-size:1rem}.result-card{box-shadow:none}.status-closed td,.result-card.status-closed{background:color-mix(in srgb,var(--border) 22%,var(--surface,white))!important}.status-new td,.result-card.status-new{background:color-mix(in srgb,#8ab5ec 10%,var(--surface,white))!important}.status-change td,.result-card.status-change{background:color-mix(in srgb,#f4c294 12%,var(--surface,white))!important}.price-comparison{font-size:.72rem;color:var(--muted);line-height:1.4;margin-top:4px;font-weight:700}.price-comparison.up{color:#14774d}.price-comparison.down{color:#a63a36}.state-check{color:#9d611f;font-size:.72rem;font-weight:800}.batch-panel{margin:4px 16px 8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface,white)}.batch-panel summary{font-weight:750;cursor:pointer;font-size:.78rem}.batch-panel textarea{display:block;width:100%;min-height:74px;padding:8px;margin-top:8px;border:1px solid var(--border);border-radius:7px;background:var(--surface,white);color:var(--text);font:inherit}.batch-actions{display:flex;gap:8px;margin-top:6px}.batch-actions button,.density-button{border:1px solid var(--border);border-radius:7px;padding:6px 12px;background:var(--surface,white);color:var(--text);cursor:pointer;font-weight:750}.density-button.active{background:#e8f0ff;color:#1854ae}.staff-hours{font-size:.72rem;color:var(--muted);margin:3px 0}.has-query #initialBar,.has-query #initialBarParent{display:none}.has-query .filter-block:first-child{display:none}.dense tbody td{padding:2px 5px}.dense .table-image-button{max-height:43px;max-width:35px}.dense .table-product-meta{margin-top:2px}.dense .table-details{font-size:.68rem}.dense .table-detail-line{margin:1px 5px 1px 0}.dense .result-card{padding:5px}.table-price-button:disabled,.price-copy:disabled{color:var(--muted);cursor:not-allowed;box-shadow:none;opacity:.85}
+    .has-query .filter-block:has(#initialBar){display:none}.staff-hours:empty{display:none}.batch-panel:not([open]){border-color:transparent;padding:2px 8px}.dense .table-wrap tbody td{padding:4px 6px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#results">検索結果へ移動</a>
@@ -1967,7 +1970,9 @@
         <button class="search-submit" type="submit">検索</button>
       </form>
       <div class="history-row" id="historyRow" aria-label="検索履歴"></div>
+      <div class="staff-hours" id="staffHours"></div>
     </div>
+    <details class="batch-panel" id="batchPanel"><summary>一括マスタID検索（改行・空白・カンマ区切り）</summary><textarea id="batchIds" placeholder="例：206617&#10;17903&#10;235718"></textarea><div class="batch-actions"><button id="batchSearch" type="button">一括検索</button><button id="batchClear" type="button">解除</button></div></details>
 
     <nav class="tab-row" id="tabRow" aria-label="商品カテゴリ"></nav>
   </section>
@@ -2010,6 +2015,7 @@
             <button class="view-button" id="listViewButton" type="button" aria-pressed="true">☰ リスト</button>
             <button class="view-button" id="tileViewButton" type="button" aria-pressed="false">▦ タイル</button>
           </div>
+          <button class="density-button" id="densityToggle" type="button" aria-pressed="false">コンパクト</button>
 
           <label class="sort-control" for="sortSelect">
             並び順
@@ -2084,7 +2090,7 @@
     "use strict";
 
     const CONFIG = Object.freeze({
-      dataUrl: "https://mocha0908.github.io/TCK-kaitori/data.json",
+      feedBase: "https://mocha0908.github.io/TCK-kaitori/feeds/staff/",
       refreshIntervalMs: 5 * 60 * 1000,
       visibleRefreshThresholdMs: 60 * 1000,
       fetchTimeoutMs: 15000,
@@ -2158,7 +2164,9 @@
       updateSource: "",
       lastFetchAt: null,
       isLoading: false,
-      hasConnectionError: false
+      hasConnectionError: false,
+      feedManifest:null,loaded:new Set(),feedCache:new Map(),pending:new Map(),filterVersion:0,batchIds:null,
+      dense:safeStoredString("tck_staff_density",["normal","dense"],"dense")==="dense"
     };
 
     const elements = {};
@@ -2177,6 +2185,7 @@
       renderTheme();
       bindStaticEvents();
       renderViewMode();
+      renderDensity();
       renderHistory();
       renderInitialBar();
       renderTabs();
@@ -2197,7 +2206,7 @@
         "sortSelect", "noticeBanner",
         "noticeText", "noticeRetry", "loader", "resultArea", "cardList",
         "tableBody", "loadMoreButton", "emptyState", "imageModal",
-        "modalClose", "modalImage", "toast", "scrollTopButton"
+        "modalClose", "modalImage", "toast", "scrollTopButton", "staffHours", "batchPanel", "batchIds", "batchSearch", "batchClear", "densityToggle"
       ].forEach((id) => {
         elements[id] = document.getElementById(id);
       });
@@ -2211,18 +2220,22 @@
         event.preventDefault();
         window.clearTimeout(inputTimer);
         const query = elements.keyword.value.trim();
+        state.batchIds=null;
         if (query) saveHistory(query);
         applyFilters();
         elements.keyword.blur();
       });
 
       elements.keyword.addEventListener("input", () => {
+        state.batchIds=null;
+        state.initialKey="ALL";
         elements.clearButton.classList.toggle("visible", Boolean(elements.keyword.value));
         window.clearTimeout(inputTimer);
         inputTimer = window.setTimeout(applyFilters, 220);
       });
 
       elements.clearButton.addEventListener("click", () => {
+        state.batchIds=null;
         elements.keyword.value = "";
         elements.clearButton.classList.remove("visible");
         applyFilters();
@@ -2259,6 +2272,10 @@
       elements.tileViewButton.addEventListener("click", () => {
         setViewMode("tile");
       });
+      elements.densityToggle.addEventListener("click",()=>{state.dense=!state.dense;localStorage.setItem("tck_staff_density",state.dense?"dense":"normal");renderDensity();});
+      elements.batchSearch.addEventListener("click",()=>{const ids=[...new Set(elements.batchIds.value.normalize("NFKC").split(/[\s,、，;]+/).filter(v=>/^\d+$/.test(v)))];if(!ids.length){showToast("マスタIDを入力してください");return;}state.batchIds=new Set(ids);elements.keyword.value="";state.initialKey="ALL";state.rarityKey="ALL";state.sortMode="relevance";elements.sortSelect.value="relevance";applyFilters();});
+      elements.batchClear.addEventListener("click",()=>{state.batchIds=null;elements.batchIds.value="";applyFilters();});
+      window.addEventListener("resize",()=>{const cardMode=state.viewMode==="tile"||window.innerWidth<980;if(cardMode!==state.lastCardMode)renderResults();});
 
       elements.loadMoreButton.addEventListener("click", () => {
         state.displayLimit += CONFIG.pageSize;
@@ -2292,7 +2309,7 @@
         const activeTag = document.activeElement && document.activeElement.tagName;
         const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
 
-        if (event.key === "/" && !isTyping) {
+        if ((event.key === "/" && !isTyping)||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k")) {
           event.preventDefault();
           elements.keyword.focus();
         }
@@ -2300,7 +2317,8 @@
         if (event.key === "Escape") {
           if (elements.imageModal.classList.contains("open")) {
             closeModal();
-          } else if (elements.keyword.value) {
+          } else if (elements.keyword.value||state.batchIds) {
+            state.batchIds=null;
             elements.keyword.value = "";
             elements.clearButton.classList.remove("visible");
             applyFilters();
@@ -2319,7 +2337,9 @@
         // 保存できない環境でも表示切り替えは継続する
       }
       renderViewMode();
+      renderResults();
     }
+    function renderDensity(){document.body.classList.toggle("dense",state.dense);elements.densityToggle.classList.toggle("active",state.dense);elements.densityToggle.setAttribute("aria-pressed",String(state.dense));elements.densityToggle.textContent=state.dense?"標準密度":"コンパクト";}
 
     function renderViewMode() {
       elements.resultArea.dataset.view = state.viewMode;
@@ -2375,6 +2395,14 @@
       });
     }
 
+    const FEED_CATS=["psa","box","sotai"];
+    async function staffFetchJson(url){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(url,{cache:"no-store",signal:controller.signal});if(!response.ok)throw Error("HTTP "+response.status);return {data:await response.json(),response};}finally{clearTimeout(timer);}}
+    async function staffFetchCategory(m,cat){const meta=m.categories[cat];if(!meta?.count)return [];const key=cat+":"+meta.version;if(state.feedCache.has(key))return state.feedCache.get(key);if(state.pending.has(key))return state.pending.get(key);const p=(async()=>{const {data}=await staffFetchJson(CONFIG.feedBase+meta.path+"?v="+encodeURIComponent(meta.version));if(data.version!==meta.version||!Array.isArray(data.items)||data.items.length!==meta.count)throw Error("分割データのバージョン不一致");state.feedCache.set(key,data.items);return data.items;})();state.pending.set(key,p);try{return await p;}finally{state.pending.delete(key);}}
+    function staffHydrateCategory(cat,rows){database[cat]=rows.map((item,i)=>formatItem(item,cat,cat==="psa"?"PSA10":cat==="box"?"BOX":"",i));state.loaded.add(cat);}
+    function staffRebuild(){database.all=FEED_CATS.flatMap(k=>database[k]);migrateFavorites();}
+    function staffFavoriteCats(){return legacyFavorites.size?FEED_CATS:[...new Set([...favoriteKeys].map(k=>k.split("::")[0]).filter(k=>FEED_CATS.includes(k)))];}
+    async function staffEnsure(cats){const m=state.feedManifest;if(!m)return;const need=[...new Set(cats)].filter(k=>FEED_CATS.includes(k)&&!state.loaded.has(k));if(!need.length)return;const data=await Promise.all(need.map(k=>staffFetchCategory(m,k)));if(state.feedManifest!==m)return;need.forEach((k,i)=>staffHydrateCategory(k,data[i]));staffRebuild();}
+    function renderStaffHours(store){if(!store)return;const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const h=(store.schedule||[]).find(x=>x.date===today)||(store.schedule||[]).find(x=>x.date==="通常")||store;elements.staffHours.textContent=h.closed?"本日休業":`本日 ${h.open}–${h.close} ／ ${[["PSA",h.psaDeadline],["BOX",h.boxDeadline],["素体",h.sotaiDeadline]].filter(x=>x[1]).map(x=>x.join(" ")).join(" / ")} 受付終了`+(h.note?" ／ "+h.note:"");}
     async function loadAllData({ manual = false, silent = false } = {}) {
       if (state.isLoading) return;
       state.isLoading = true;
@@ -2394,21 +2422,15 @@
       const timeoutId = window.setTimeout(() => controller.abort(), CONFIG.fetchTimeoutMs);
 
       try {
-        const separator = CONFIG.dataUrl.includes("?") ? "&" : "?";
-        const response = await fetch(
-          CONFIG.dataUrl + separator + "v=" + Date.now(),
-          { cache: "no-store", signal: controller.signal }
-        );
-
-        if (!response.ok) {
-          throw new Error("データの取得に失敗しました");
-        }
-
-        const payload = await response.json();
-        validatePayload(payload);
+        const {data:payload,response}=await staffFetchJson(CONFIG.feedBase+"manifest.json?v="+Date.now());
+        if(payload.schema!==2||!payload.categories)throw Error("データ形式が正しくありません");
         const updateInfo = extractUpdatedAt(payload, response);
-
-        hydrateDatabase(payload);
+        const first=FEED_CATS.find(k=>payload.categories[k]?.count>0)||"psa";
+        const selected=FEED_CATS.includes(state.currentTab)&&payload.categories[state.currentTab]?.count?state.currentTab:first;
+        const cats=[...new Set([...state.loaded,...staffFavoriteCats(),selected,...(elements.keyword.value||state.batchIds?FEED_CATS:[])])].filter(k=>FEED_CATS.includes(k));
+        const results=await Promise.all(cats.map(k=>staffFetchCategory(payload,k)));
+        state.feedManifest=payload;state.loaded.clear();FEED_CATS.forEach(k=>database[k]=[]);cats.forEach((k,i)=>staffHydrateCategory(k,results[i]));staffRebuild();renderStaffHours(payload.store);
+        if(state.currentTab!=="fav"&&!payload.categories[state.currentTab]?.count)state.currentTab=selected;
         state.dataUpdatedAt = updateInfo.date;
         state.portalDate = cleanValue(payload.portal_date);
         state.updateSource = updateInfo.source;
@@ -2418,7 +2440,7 @@
         elements.loader.hidden = true;
         elements.noticeBanner.classList.remove("visible");
         buildRarityBar();
-        applyFilters();
+        await applyFilters();
         renderFreshness();
 
         if (manual) showToast("最新データを読み込みました");
@@ -2753,6 +2775,7 @@
     }
 
     function searchItems(items, rawQuery) {
+      if(state.batchIds){const order=new Map([...state.batchIds].map((id,i)=>[id,i]));return items.filter(item=>order.has(String(item.id))).sort((a,b)=>order.get(String(a.id))-order.get(String(b.id)));}
       const query = buildQuery(rawQuery);
 
       if (!query.normalized) {
@@ -2776,10 +2799,15 @@
       return database[state.currentTab] || [];
     }
 
-    function applyFilters() {
+    async function applyFilters() {
+      if(!state.feedManifest)return;
+      const revision=++state.filterVersion;
       const query = elements.keyword.value.trim();
-      state.query = query;
-      elements.clearButton.classList.toggle("visible", Boolean(query));
+      try{await staffEnsure(query||state.batchIds?FEED_CATS:state.currentTab==="fav"?staffFavoriteCats():[state.currentTab]);}catch(e){showToast("データの取得に失敗しました。再度お試しください");return;}
+      if(revision!==state.filterVersion)return;
+      state.query = state.batchIds?"一括ID検索":query;
+      document.body.classList.toggle("has-query",Boolean(state.query));
+      elements.clearButton.classList.toggle("visible", Boolean(query||state.batchIds));
 
       const counts = {};
       ["psa", "box", "sotai"].forEach((type) => {
@@ -2802,7 +2830,7 @@
         renderInitialBar();
       }
 
-      elements.guaranteePanel.hidden = state.currentTab !== "sotai";
+      elements.guaranteePanel.hidden = state.currentTab !== "sotai" || Boolean(state.query);
 
       let rows = searchItems(getCurrentData(), query);
 
@@ -2830,6 +2858,7 @@
     }
 
     function sortRows(rows) {
+      if(state.batchIds)return;
       if (state.sortMode === "csv") {
         rows.sort((left, right) =>
           (Number(left.sourceOrder) || 0) - (Number(right.sourceOrder) || 0)
@@ -2853,7 +2882,7 @@
     function getCategoryTotal(type) {
       return type === "fav"
         ? database.all.filter((item) => favoriteKeys.has(item.stableKey)).length
-        : (database[type] || []).length;
+        : state.feedManifest?.categories[type]?.count??(database[type] || []).length;
     }
 
     function getTabCount(type) {
@@ -2897,13 +2926,13 @@
       elements.sortSelect.value = state.sortMode;
     }
 
-    function switchTab(type) {
+    async function switchTab(type) {
       state.currentTab = type;
       state.initialKey = "ALL";
       state.rarityKey = "ALL";
-      applyCategoryDefaultSort(type);
+      if(!state.batchIds)applyCategoryDefaultSort(type);
       renderInitialBar();
-      applyFilters();
+      await applyFilters();
     }
 
     function renderOtherMatches() {
@@ -3003,6 +3032,7 @@
     function renderSummary() {
       elements.hitCount.textContent = state.filteredRows.length.toLocaleString("ja-JP");
       const filters = [];
+      if(state.batchIds){const found=new Set(database.all.filter(x=>state.batchIds.has(String(x.id))).map(x=>String(x.id)));const missing=[...state.batchIds].filter(x=>!found.has(x));filters.push(`一括ID ${state.batchIds.size}件／一致 ${found.size}件${missing.length?`／未一致 ${missing.join(", ")}`:""}`);}
       if (state.initialKey !== "ALL") {
         const initial = INITIALS.find((item) => item.key === state.initialKey);
         if (initial) filters.push("頭文字：" + initial.label);
@@ -3028,14 +3058,9 @@
       elements.emptyState.hidden = true;
       elements.resultArea.hidden = false;
 
-      const cardFragment = document.createDocumentFragment();
-      const tableFragment = document.createDocumentFragment();
-      rows.forEach((item) => {
-        cardFragment.appendChild(createCard(item));
-        tableFragment.appendChild(createTableRow(item));
-      });
-      elements.cardList.replaceChildren(cardFragment);
-      elements.tableBody.replaceChildren(tableFragment);
+      const cardMode=state.viewMode==="tile"||window.innerWidth<980;state.lastCardMode=cardMode;
+      const fragment=document.createDocumentFragment();rows.forEach(item=>fragment.appendChild(cardMode?createCard(item):createTableRow(item)));
+      if(cardMode){elements.cardList.replaceChildren(fragment);elements.tableBody.replaceChildren();}else{elements.tableBody.replaceChildren(fragment);elements.cardList.replaceChildren();}
 
       const hasMore = state.displayLimit < state.filteredRows.length;
       elements.loadMoreButton.hidden = !hasMore;
@@ -3052,6 +3077,7 @@
         "result-card" +
         (item.is_capped ? " capped" : "") +
         (item.is_boosted ? " boosted" : "");
+      card.classList.add(item.is_closed?"status-closed":item.portal_change==="新規"?"status-new":item.portal_change==="価格変更"?"status-change":"status-normal");
 
       const topLine = document.createElement("div");
       topLine.className = "card-topline";
@@ -3086,6 +3112,7 @@
       const meta = document.createElement("div");
       meta.className = "product-meta";
       if (item.code) meta.appendChild(createMetaCopy("型番", item.code));
+      else if(item.type==="psa"){const missing=document.createElement("span");missing.textContent="型番未登録";meta.append(missing);}
       if (item.rarity || item.spec) {
         const spec = document.createElement("span");
         spec.textContent = "種別：" + (item.rarity || item.spec);
@@ -3107,6 +3134,7 @@
       hint.className = "copy-hint";
       hint.textContent = item.is_closed || item.is_ask ? "金額未確定" : "タップでコピー";
       pricePanel.appendChild(hint);
+      appendPriceComparison(pricePanel,item);
       content.appendChild(pricePanel);
 
       const subPrices = createSubPrices(item);
@@ -3128,6 +3156,7 @@
       const row = document.createElement("tr");
       if (item.is_capped) row.classList.add("capped");
       if (item.is_boosted) row.classList.add("boosted");
+      row.classList.add(item.is_closed?"status-closed":item.portal_change==="新規"?"status-new":item.portal_change==="価格変更"?"status-change":"status-normal");
 
       const favoriteCell = document.createElement("td");
       favoriteCell.className = "favorite-cell";
@@ -3158,6 +3187,7 @@
       const meta = document.createElement("div");
       meta.className = "table-product-meta";
       if (item.code) meta.appendChild(createMetaCopy("型番", item.code));
+      else if(item.type==="psa"){const missing=document.createElement("span");missing.textContent="型番未登録";meta.append(missing);}
       if (item.rarity || item.spec) {
         const spec = document.createElement("span");
         spec.textContent = item.rarity || item.spec;
@@ -3182,6 +3212,7 @@
         currentLabel,
         createPriceButton(currentPriceValue(item), currentPriceLabel(item), "table-price-button")
       );
+      appendPriceComparison(currentCell,item);
 
       const detailCell = document.createElement("td");
       detailCell.className = "table-details";
@@ -3320,15 +3351,19 @@
       button.type = "button";
       button.className = className;
       button.textContent = displayPrice(value);
-      button.title = label + "をコピー";
-      button.addEventListener("click", () => copyValue(value, label));
+      const unavailable=!hasValue(value)||/^(ASK|受付終了)$/i.test(cleanValue(value));button.disabled=unavailable;
+      button.title = unavailable ? "金額未確定" : label + "をコピー";
+      if(!unavailable)button.addEventListener("click", () => copyValue(value, label));
       return button;
     }
+    function appendPriceComparison(container,item){if(item.portal_change!=="価格変更"||item.is_closed||item.is_ask)return;const old=numericPrice(item.portal_old_price),now=numericPrice(currentPriceValue(item));if(old<=0||now<0)return;const delta=now-old;const el=document.createElement("div");el.className="price-comparison "+(delta>=0?"up":"down");el.textContent=`変更前 ${old.toLocaleString("ja-JP")}円 ／ ${delta>=0?"＋":"−"}${Math.abs(delta).toLocaleString("ja-JP")}円 (${delta>=0?"+":""}${(delta/old*100).toFixed(1)}%)`;container.append(el);}
+    function appendStateCheck(container,item){if(!item.portal_change||item.is_closed||item.is_ask)return;const exists=[item.price_a_minus,item.price_b,item.price_c,item.price_d,item.price_state].some(hasValue);if(!exists){const el=document.createElement("div");el.className="state-check";el.textContent="状態別価格は要確認";container.append(el);}}
 
     function createSubPrices(item) {
       const container = document.createElement("div");
       container.className = "sub-prices";
       if (item.is_closed || item.is_ask) return container;
+      appendStateCheck(container,item);
 
       // 状態A-、状態B～Dが設定されている場合は、状態減額価格を重複表示しない
       const hasDetailedStatePrice =
@@ -3412,6 +3447,7 @@
 
     function appendTableDetails(cell, item) {
       if (item.is_closed || item.is_ask) return;
+      appendStateCheck(cell,item);
       // 状態A-または状態B～Dが設定されている場合は、状態減額価格を重複表示しない
       const hasDetailedStatePrice =
         hasValue(item.price_a_minus) ||
@@ -3513,7 +3549,7 @@
     }
 
     function hasValue(value) {
-      return value !== null && value !== undefined && cleanValue(value) !== "";
+      return value !== null && value !== undefined && !["","-","—"].includes(cleanValue(value));
     }
 
     function displayPrice(value) {
@@ -3973,3 +4009,4 @@
   </script>
 </body>
 </html>
+
