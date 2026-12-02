@@ -1083,9 +1083,9 @@
       "is_boosted": false
     },
     {
-      "status": "掲載",
-      "portal_change": "",
-      "is_closed": false,
+      "status": "受付終了",
+      "portal_change": "受付終了",
+      "is_closed": true,
       "listing_group": "2",
       "id": 18469,
       "name": "ブラッキーVMAX",
@@ -1093,17 +1093,21 @@
       "spec": "PSA10",
       "img": "https://japan-toreca.s3.ap-northeast-1.amazonaws.com/images/pokemon/d536f5f5-9d21-4451-896f-2f23b4c7cc88.jpg",
       "is_ask": false,
-      "price_max": "¥740,000",
-      "price_limit": "-",
-      "price_reduce": "-",
-      "price_after": "¥740,000",
+      "price_max": "受付終了",
+      "price_limit": "",
+      "price_reduce": "",
+      "price_after": "受付終了",
       "price_state": "",
-      "price_a_minus": "¥592,000",
-      "price_b": "¥518,000",
-      "price_c": "¥370,000",
+      "price_a_minus": "",
+      "price_b": "",
+      "price_c": "",
       "price_d": "",
-      "sort_price": 740000,
-      "is_boosted": false
+      "sort_price": 0,
+      "is_boosted": false,
+      "portal_product_code": "095/069",
+      "portal_old_price": "",
+      "is_capped": true,
+      "price_a": "受付終了"
     },
     {
       "status": "掲載",
@@ -134922,6 +134926,6 @@
     }
   ],
   "portal_date": "2026-12-02",
-  "portal_checked_at": "2026-12-02 17:48:41",
-  "updatedAt": "2026-12-02T08:50:05.883Z"
+  "portal_checked_at": "2026-12-02 17:54:41",
+  "updatedAt": "2026-12-02T08:55:50.516Z"
 }
