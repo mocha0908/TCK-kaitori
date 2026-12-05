@@ -3974,7 +3974,9 @@
       }
 
       const japanDate = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-      const crossedDate = state.portalDate ? state.portalDate !== japanDate : !isSameLocalDate(state.dataUpdatedAt, new Date());
+      const publishedDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(state.dataUpdatedAt);
+      const crossedDate = publishedDate !== japanDate;
+      const portalStale=state.feedManifest?.portal_stale===true||state.portalDate!==japanDate;
       elements.dataUpdatedAt.textContent = formatDateTime(state.dataUpdatedAt);
 
       if (state.hasConnectionError) {
@@ -3983,6 +3985,9 @@
       } else if (crossedDate) {
         elements.freshnessNote.textContent = "前日以前の価格データです。必ず確認してください";
         elements.freshnessCard.classList.add("danger");
+      } else if (portalStale) {
+        elements.freshnessNote.textContent = "通常価格は公開済み／当日の受付変更情報は未確認";
+        elements.freshnessCard.classList.add("warning");
       } else if (state.updateSource !== "json") {
         elements.freshnessNote.textContent = "配信元の更新情報から取得";
         elements.freshnessCard.classList.add("warning");
