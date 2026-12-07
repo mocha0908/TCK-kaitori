@@ -3123,7 +3123,9 @@
       const prices=make("div","","selected-prices");const labels=["状態A","状態A-","状態B","状態C","状態D"];const vals=[currentPriceValue(item),item.price_a_minus,item.price_b,item.price_c,item.price_d];
       if(item.is_closed||item.is_ask){prices.append(make("span",item.is_closed?"受付終了":"ASK（店頭確認）","selected-note"));}
       else{if(item.portal_change&&!vals.slice(1).some(hasValue))p.append(make("div","状態別価格は要確認","selected-note"));vals.forEach((value,i)=>{if(i>0&&!hasValue(value))return;const b=createPriceButton(value,labels[i],i===0?"selected-a":"");b.textContent=labels[i]+"  "+displayPrice(value)+"  ["+(i+1)+"]";prices.append(b);});}
-      p.append(prices);appendPriceComparison(p,item);const copy=make("button","商品名・ID・型番をコピー","selected-copy");copy.type="button";copy.addEventListener("click",()=>copyValue([item.name,item.id||"",item.code||""].join("\t"),"商品情報"));p.append(copy);
+      p.append(prices);appendPriceComparison(p,item);
+      const nameCopy=make("button","カード名だけコピー","selected-copy");nameCopy.type="button";nameCopy.addEventListener("click",()=>copyValue(item.name,"カード名"));p.append(nameCopy);
+      const copy=make("button","商品名・ID・型番をコピー","selected-copy");copy.type="button";copy.addEventListener("click",()=>copyValue([item.name,item.id||"",item.code||""].join("\t"),"商品情報"));p.append(copy);
     }
     function createCard(item) {
       const card = document.createElement("article");
