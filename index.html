@@ -2212,7 +2212,9 @@
       loadAllData({ manual: false });
 
       window.setInterval(() => {
-        loadAllData({ silent: true });
+        renderStaffHours(state.feedManifest?.store);
+        renderFreshness();
+        if (isStaffAutoUpdateTime()) loadAllData({ silent: true });
       }, CONFIG.refreshIntervalMs);
     }
 
@@ -2318,6 +2320,7 @@
       document.addEventListener("visibilitychange", () => {
         if (
           document.visibilityState === "visible" &&
+          isStaffAutoUpdateTime() &&
           (!state.lastFetchAt ||
             Date.now() - state.lastFetchAt.getTime() >= CONFIG.visibleRefreshThresholdMs)
         ) {
@@ -3961,6 +3964,11 @@
       }
     }
 
+    function isStaffAutoUpdateTime(date=new Date()) {
+      const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+      return hm>="11:50"&&hm<"20:00";
+    }
+
     function renderFreshness() {
       elements.freshnessCard.classList.remove("warning", "danger");
 
@@ -3994,7 +4002,7 @@
         elements.freshnessNote.textContent = "配信元の更新情報から取得";
         elements.freshnessCard.classList.add("warning");
       } else {
-        elements.freshnessNote.textContent = "本日公開済み（最新取得時刻とは別）";
+        elements.freshnessNote.textContent = isStaffAutoUpdateTime() ? "本日公開済み（最新取得時刻とは別）" : "自動更新停止中（11:50再開）";
       }
     }
 
