@@ -1941,6 +1941,9 @@
     .calc-input span{font-weight:800;font-size:20px}
     .calc-input input{flex:1;min-width:0;width:100%;padding:0;box-shadow:none;border:0;outline:0;background:transparent;color:var(--tck-text);font:800 24px Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
     .calc-note{margin:0;font-size:12px;color:var(--tck-muted)}
+    .calc-clear{flex:none;width:44px;height:44px;margin-right:-8px;border:0;border-radius:22px;background:var(--tck-bg);color:var(--tck-text);font-size:22px;line-height:1;cursor:pointer}
+    .calc-clear:hover{background:var(--tck-line)}
+    .calc-clear[hidden]{display:none}
     .calc-blocks{display:grid;gap:14px}
     .calc-block h3{margin:0 0 6px;font-size:14px;font-weight:900}
     .calc-grid{display:grid;grid-template-columns:4.2em repeat(4,minmax(0,1fr));gap:4px;align-items:stretch}
@@ -2143,7 +2146,7 @@
     <div class="calc-body">
       <div class="calc-field">
         <label for="calcBase">状態Aの買取価格</label>
-        <div class="calc-input"><span aria-hidden="true">¥</span><input id="calcBase" type="text" inputmode="numeric" autocomplete="off" placeholder="例：344000"></div>
+        <div class="calc-input"><span aria-hidden="true">¥</span><input id="calcBase" type="text" inputmode="numeric" autocomplete="off" placeholder="例：344000"><button class="calc-clear" id="calcClear" type="button" aria-label="入力をクリア" hidden>×</button></div>
       </div>
       <div id="calcResult" class="calc-blocks" aria-live="polite"></div>
       <p class="calc-note">金額をタップでコピー。A-は10万円以上なら千円未満、10万円未満なら百円未満を切り捨て。B・C・Dは千円未満を切り捨て（1,000円未満は10円未満を切り捨て）。</p>
@@ -3815,7 +3818,15 @@
         return node;
       };
 
+      const clearButton = document.getElementById("calcClear");
+      clearButton.addEventListener("click", () => {
+        baseInput.value = "";
+        render();
+        baseInput.focus();
+      });
+
       function render() {
+        clearButton.hidden = baseInput.value === "";
         const base = calcParseBase(baseInput.value);
         result.replaceChildren(...TYPES.map(([type, typeLabel]) => {
           const block = el("section", "calc-block");
