@@ -1926,6 +1926,33 @@
     :root{--bg:var(--tck-bg);--surface:var(--tck-surface);--surface-soft:var(--tck-bg);--text:var(--tck-text);--text-sub:var(--tck-muted);--border:var(--tck-line);--border-strong:var(--tck-line);--primary:var(--tck-button);--primary-hover:var(--tck-button);--primary-ink:var(--tck-text);--primary-soft:var(--tck-warn-bg);--on-primary:var(--tck-on-button);--control-text:var(--tck-muted);--primary-border:var(--tck-line);--focus-border:var(--tck-gold);--success:var(--tck-open);--success-soft:var(--tck-open-bg);--warning:var(--tck-warn);--warning-soft:var(--tck-warn-bg);--table-head:var(--tck-bg);--row-hover:var(--tck-warn-bg);--search-shell-bg:var(--tck-bg);--table-min-width:690px;--content-width:1600px}
     .search-submit{background:var(--tck-button);color:var(--tck-on-button)}.search-submit:hover{background:var(--tck-button)}.badge.category{background:var(--tck-warn-bg);color:var(--tck-warn)}
     body:has(#keyword:focus):not(.has-query) .history-row:not(:empty),body:not(.has-query) .history-row:hover,body:not(.has-query) .history-row:focus-within{display:flex;flex-wrap:wrap}
+    /* ===== 減額計算機 ===== */
+    .calc-open{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #62656d;border-radius:8px;background:transparent;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+    .calc-open:hover{border-color:var(--tck-gold)}
+    .calc-dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;border:1px solid var(--tck-line);border-radius:16px;background:var(--tck-surface);color:var(--tck-text);box-shadow:0 20px 50px #0005}
+    .calc-dialog::backdrop{background:#0007}
+    .calc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--tck-black);color:#fff}
+    .calc-head h2{margin:0;font-size:16px}
+    .calc-close{width:44px;height:44px;border:1px solid #62656d;border-radius:8px;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+    .calc-body{display:grid;gap:14px;overflow-x:hidden;padding:16px 18px 18px;overflow:auto}
+    .calc-field{display:grid;gap:6px;margin:0;padding:0;border:0;min-width:0}
+    .calc-field>label{font-size:12px;font-weight:700;color:var(--tck-muted)}
+    .calc-input{box-sizing:border-box;width:100%;max-width:100%;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 14px;border:2px solid var(--tck-text);border-radius:10px;background:var(--tck-surface)}
+    .calc-input span{font-weight:800;font-size:20px}
+    .calc-input input{flex:1;min-width:0;width:100%;padding:0;box-shadow:none;border:0;outline:0;background:transparent;color:var(--tck-text);font:800 24px Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+    .calc-note{margin:0;font-size:12px;color:var(--tck-muted)}
+    .calc-blocks{display:grid;gap:14px}
+    .calc-block h3{margin:0 0 6px;font-size:14px;font-weight:900}
+    .calc-grid{display:grid;grid-template-columns:4.2em repeat(4,minmax(0,1fr));gap:4px;align-items:stretch}
+    .calc-grid+.calc-grid{margin-top:4px}
+    .calc-grid-head span{font-size:12px;font-weight:700;color:var(--tck-muted);text-align:center}
+    .calc-tier{display:flex;align-items:center;font-size:13px;font-weight:800}
+    .calc-cell{min-height:52px;display:grid;align-content:center;justify-items:end;gap:1px;padding:6px 8px;border:1px solid var(--tck-line);border-radius:8px;background:var(--tck-surface);color:var(--tck-text);font:inherit;cursor:pointer}
+    .calc-cell:hover:not(:disabled){border-color:var(--tck-text)}
+    .calc-cell:disabled{cursor:default;background:var(--tck-closed-bg);color:var(--tck-closed)}
+    .calc-price{font:800 15px Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .calc-rate{font-size:11px;color:var(--tck-muted)}
+    @media (max-width:520px){.calc-grid{grid-template-columns:3.4em repeat(4,minmax(0,1fr));gap:3px}.calc-cell{padding:6px 4px}.calc-price{font-size:13px}.calc-open .calc-open-label{display:none}}
   </style>
 </head>
 <body>
@@ -1950,6 +1977,11 @@
             <span class="refresh-icon" aria-hidden="true">↻</span>
           </button>
         </div>
+
+        <button class="calc-open" id="calcOpen" type="button" aria-haspopup="dialog" title="減額計算機（Alt+C）">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg>
+          <span class="calc-open-label">計算機</span>
+        </button>
 
         <details class="staff-settings"><summary aria-label="表示設定">⚙ 設定</summary><div class="staff-settings-content"><div class="font-size-control" role="group" aria-label="文字サイズ">
           <span class="font-size-label">文字サイズ</span>
@@ -2103,6 +2135,21 @@
     <img id="modalImage" src="" alt="">
   </div>
 
+  <dialog class="calc-dialog" id="calcDialog" aria-labelledby="calcTitle">
+    <div class="calc-head">
+      <h2 id="calcTitle">減額計算機</h2>
+      <button class="calc-close" id="calcClose" type="button" aria-label="計算機を閉じる">×</button>
+    </div>
+    <div class="calc-body">
+      <div class="calc-field">
+        <label for="calcBase">状態Aの買取価格</label>
+        <div class="calc-input"><span aria-hidden="true">¥</span><input id="calcBase" type="text" inputmode="numeric" autocomplete="off" placeholder="例：344000"></div>
+      </div>
+      <div id="calcResult" class="calc-blocks" aria-live="polite"></div>
+      <p class="calc-note">金額をタップでコピー。A-は10万円以上なら千円未満、10万円未満なら百円未満を切り捨て。B・C・Dは千円未満を切り捨て（1,000円未満は10円未満を切り捨て）。</p>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="scroll-top" id="scrollTopButton" type="button" aria-label="ページ上部へ戻る">↑</button>
 
@@ -2204,6 +2251,7 @@
       renderFontSize();
       renderTheme();
       bindStaticEvents();
+      setupCalculator();
       renderViewMode();
       renderDensity();
       renderHistory();
@@ -3715,6 +3763,112 @@
       } catch (error) {
         return [];
       }
+    }
+
+    // ===== 減額計算機 =====
+    // 減額率（状態Aからの減額幅）。数値を変えるだけで計算に反映されます。null = 返却（買取不可）
+    const CALC_RATES = Object.freeze({
+      psa: {
+        normal: { a_minus: 0.20, b: 0.30, c: 0.50, d: null },
+        boost:  { a_minus: 0.25, b: 0.40, c: 0.60, d: null },
+        super:  { a_minus: 0.35, b: 0.50, c: 0.70, d: null }
+      },
+      box: {
+        normal: { a_minus: 0.10, b: 0.20, c: 0.30, d: 0.40 },
+        boost:  { a_minus: 0.15, b: 0.30, c: 0.40, d: 0.50 },
+        super:  { a_minus: 0.25, b: 0.40, c: 0.50, d: 0.70 }
+      }
+    });
+    const CALC_TIERS = [["normal", "通常"], ["boost", "強化"], ["super", "超強化"]];
+    const CALC_STATES = [["a_minus", "A-"], ["b", "B"], ["c", "C"], ["d", "D"]];
+
+    // 既存の買取表と同じ切り捨て（配信データ1,575件中1,574件で一致を確認）
+    function calcRound(value, stateKey) {
+      let step;
+      if (stateKey === "a_minus") step = value >= 100000 ? 1000 : 100;
+      else step = value >= 1000 ? 1000 : 10;
+      return Math.floor(value / step + 1e-9) * step;
+    }
+
+    function calcPrice(base, rate, stateKey) {
+      if (rate === null || !(base > 0)) return null;
+      return calcRound(base * (1 - rate), stateKey);
+    }
+
+    function calcParseBase(text) {
+      const digits = String(text || "").normalize("NFKC").replace(/[¥￥円,\s]/g, "");
+      if (!/^\d+$/.test(digits)) return 0;
+      return Number(digits);
+    }
+
+    function setupCalculator() {
+      const dialog = document.getElementById("calcDialog");
+      const openButton = document.getElementById("calcOpen");
+      if (!dialog || !openButton) return;
+      const baseInput = document.getElementById("calcBase");
+      const result = document.getElementById("calcResult");
+      const TYPES = [["psa", "PSA10"], ["box", "BOX"]];
+      const el = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      };
+
+      function render() {
+        const base = calcParseBase(baseInput.value);
+        result.replaceChildren(...TYPES.map(([type, typeLabel]) => {
+          const block = el("section", "calc-block");
+          block.append(el("h3", "", typeLabel));
+          const head = el("div", "calc-grid calc-grid-head");
+          head.setAttribute("aria-hidden", "true");
+          head.append(el("span", "", ""), ...CALC_STATES.map(([, label]) => el("span", "", label)));
+          block.append(head);
+          CALC_TIERS.forEach(([tier, tierLabel]) => {
+            const row = el("div", "calc-grid");
+            row.append(el("span", "calc-tier", tierLabel));
+            CALC_STATES.forEach(([key, label]) => {
+              const rate = CALC_RATES[type][tier][key];
+              const price = calcPrice(base, rate, key);
+              const button = el("button", "calc-cell");
+              button.type = "button";
+              const value = el("span", "calc-price", rate === null ? "返却" : price === null ? "—" : price.toLocaleString("ja-JP"));
+              const note = el("span", "calc-rate", rate === null ? "買取不可" : "−" + Math.round(rate * 100) + "%");
+              button.append(value, note);
+              const name = `${typeLabel} ${tierLabel} 状態${label}`;
+              if (rate === null || price === null) {
+                button.disabled = true;
+              } else {
+                button.setAttribute("aria-label", `${name} ${price.toLocaleString("ja-JP")}円をコピー`);
+                button.addEventListener("click", () => copyValue(String(price), name));
+              }
+              row.append(button);
+            });
+            block.append(row);
+          });
+          return block;
+        }));
+      }
+
+      function open() {
+        if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
+        render();
+        baseInput.focus();
+        baseInput.select();
+      }
+
+      openButton.addEventListener("click", open);
+      document.getElementById("calcClose").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+      dialog.addEventListener("close", () => openButton.focus());
+      dialog.addEventListener("keydown", (event) => event.stopPropagation());
+      baseInput.addEventListener("input", render);
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyC" && !dialog.open) {
+          event.preventDefault();
+          open();
+        }
+      });
     }
 
     function safeStoredString(key, allowedValues, fallback) {
