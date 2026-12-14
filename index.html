@@ -2095,6 +2095,11 @@
         <div class="filter-row" id="initialBar"></div>
       </div></details>
 
+      <div class="filter-block" id="statusBlock">
+        <p class="filter-label">状況</p>
+        <div class="filter-row" id="statusBar"></div>
+      </div>
+
       <div class="filter-block" id="rarityBlock" hidden>
         <p class="filter-label">レアリティ</p>
         <div class="filter-row" id="rarityBar"></div>
@@ -2261,6 +2266,7 @@
       query: "",
       initialKey: "ALL",
       rarityKey: "ALL",
+      statusKey: "ALL",
       sortMode: "name",
       viewMode: safeStoredString("tck_view_mode", ["list", "tile"], "list"),
       themeMode: safeStoredString("tck_theme", ["light", "dark"], "light"),
@@ -2967,9 +2973,14 @@
       elements.guaranteePanel.hidden = state.currentTab !== "sotai" || Boolean(state.query);
 
       let rows = (matched[state.currentTab]||searchItems(getCurrentData(), query)).slice();
+      buildStatusBar(rows);
 
       rows = rows.filter((item) => {
         if (state.initialKey !== "ALL" && item.initGroup !== state.initialKey) {
+          return false;
+        }
+
+        if (state.statusKey !== "ALL" && itemStatusKey(item) !== state.statusKey) {
           return false;
         }
 
@@ -2990,6 +3001,39 @@
       renderOtherMatches();
       renderSummary();
       renderResults();
+    }
+
+    const STATUS_FILTERS = Object.freeze([
+      { key: "ALL", label: "すべて" },
+      { key: "new", label: "新規買取" },
+      { key: "change", label: "価格変更" },
+      { key: "closed", label: "受付終了" }
+    ]);
+
+    function itemStatusKey(item) {
+      if (item.is_closed === true || item.status === "受付終了" || item.portal_change === "受付終了") return "closed";
+      if (item.portal_change === "新規") return "new";
+      if (item.portal_change === "価格変更") return "change";
+      return "";
+    }
+
+    function buildStatusBar(rows) {
+      const counts = { new: 0, change: 0, closed: 0 };
+      rows.forEach((item) => { const k = itemStatusKey(item); if (k) counts[k] += 1; });
+      const fragment = document.createDocumentFragment();
+      STATUS_FILTERS.forEach((filter) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "filter-chip" + (state.statusKey === filter.key ? " active" : "");
+        button.setAttribute("aria-pressed", String(state.statusKey === filter.key));
+        button.textContent = filter.key === "ALL" ? filter.label : filter.label + " " + counts[filter.key];
+        button.addEventListener("click", () => {
+          state.statusKey = filter.key;
+          applyFilters();
+        });
+        fragment.appendChild(button);
+      });
+      document.getElementById("statusBar").replaceChildren(fragment);
     }
 
     function sortRows(rows) {
@@ -3288,6 +3332,7 @@
         const initial = INITIALS.find((item) => item.key === state.initialKey);
         if (initial) filters.push("頭文字：" + initial.label);
       }
+      if (state.statusKey !== "ALL") filters.push("状況：" + (STATUS_FILTERS.find((x) => x.key === state.statusKey) || {}).label);
       if (state.rarityKey !== "ALL") filters.push("レア：" + state.rarityKey);
       elements.activeFilterCopy.textContent = filters.length ? filters.join(" / ") : "";
     }
