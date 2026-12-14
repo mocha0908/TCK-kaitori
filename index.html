@@ -999,6 +999,38 @@
       box-shadow: 0 2px 8px rgba(180, 35, 24, 0.34);
     }
 
+
+    /* 卸素体買取タブ */
+    body.oroshi-mode .toolbar, body.oroshi-mode .notice-banner, body.oroshi-mode .loader, body.oroshi-mode #resultArea, body.oroshi-mode #emptyState, body.oroshi-mode .guarantee-panel { display: none !important; }
+    .oroshi-panel { display: none; padding: 4px 0 40px; }
+    body.oroshi-mode .oroshi-panel { display: block; }
+    .oroshi-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 6px 0 10px; }
+    .oroshi-head strong { font-size: 18px; }
+    .oroshi-note { margin: 0 0 12px; color: #55606b; font-size: 13px; line-height: 1.6; }
+    .oroshi-list { display: grid; gap: 8px; }
+    .oroshi-row { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; background: #fff; border: 1px solid #d9e0e6; border-radius: 12px; }
+    .oroshi-row img { width: 56px; height: 78px; object-fit: contain; border-radius: 6px; background: #f3f5f7; }
+    .oroshi-name { font-weight: 700; line-height: 1.4; }
+    .oroshi-meta { color: #66717d; font-size: 12px; margin-top: 2px; }
+    .oroshi-need { display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px; border: 1px solid #0e7c66; background: #e6f6f1; color: #0b5c4c; font-size: 12px; font-weight: 700; }
+    .oroshi-act { display: flex; gap: 6px; align-items: center; }
+    .oroshi-act input { width: 76px; min-height: 40px; padding: 0 8px; font-size: 16px; text-align: right; border: 1px solid #b9c3cc; border-radius: 8px; }
+    .oroshi-act button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: #0e7c66; color: #fff; font-weight: 700; cursor: pointer; }
+    .oroshi-act button:disabled { opacity: .5; cursor: default; }
+    .oroshi-empty { padding: 28px 8px; color: #66717d; text-align: center; }
+    .tab-button.oroshi-tab { border-color: #0e7c66; }
+    @media (max-width: 640px) { .oroshi-row { grid-template-columns: 44px 1fr; } .oroshi-row img { width: 44px; height: 62px; } .oroshi-act { grid-column: 1 / -1; justify-content: flex-end; } }
+
+    .badge.need {
+      min-height: 25px;
+      border: 1px solid #0e7c66;
+      background: #e6f6f1;
+      color: #0a5c4b;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
     .badge.neutral {
       background: var(--neutral-soft);
       color: var(--control-text);
@@ -2031,6 +2063,16 @@
   </section>
 
   <main class="page-main" id="results">
+
+    <section class="oroshi-panel" id="oroshiPanel" aria-label="卸素体買取">
+      <div class="oroshi-head">
+        <strong>卸素体買取</strong><span id="oroshiCount"></span>
+        <button class="text-button" id="oroshiReload" type="button">最新に更新</button>
+      </div>
+      <p class="oroshi-note">卸の取引先から依頼が入っているカードです。素体を買い取ったら枚数を入れて「確保」を押すと、Wholesaleに確保として記録され、必要枚数が減ります（依頼の古い順に自動で割り当て）。間違えたときはWholesale管理画面の確保明細から取り消せます。</p>
+      <div class="oroshi-list" id="oroshiList"></div>
+    </section>
+
     <details class="guarantee-panel" id="guaranteePanel" hidden>
       <summary><span>最低保証買取表を見る</span><span class="guarantee-caption">2種類</span></summary>
       <div class="guarantee-images">
@@ -2305,6 +2347,7 @@
         elements.clearButton.classList.toggle("visible", Boolean(elements.keyword.value));
         window.clearTimeout(inputTimer);
         inputTimer = window.setTimeout(applyFilters, 220);
+        if (oroshi.open) renderOroshi();
       });
 
       elements.clearButton.addEventListener("click", () => {
@@ -2986,13 +3029,113 @@
       return ["psa", "box", "sotai", "fav"].filter((type) => getTabCount(type) > 0);
     }
 
+    const OROSHI_API = "https://tck-wholesale-api.sengoku-akb.workers.dev/rpc";
+    const oroshi = { open: false, cards: [], loaded: false, loading: false, busy: new Set() };
+
+    async function oroshiRpc(action, args) {
+      const response = await fetch(OROSHI_API, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, args }), credentials: "omit", cache: "no-store",
+        signal: AbortSignal.timeout(30000)
+      });
+      const data = await response.json().catch(() => null);
+      if (!data || !data.ok) throw new Error(oroshiErrorText(data && data.error));
+      return data.result;
+    }
+
+    function oroshiErrorText(code) {
+      const map = {
+        "Quantity exceeds request.": "必要枚数を超えています。最新に更新してください。",
+        "Request is not active.": "このカードの依頼はすでに完了または停止しています。最新に更新してください。",
+        "Try again later.": "短時間に記録しすぎです。しばらくしてからやり直してください。",
+        "Price exceeds maximum.": "取引先の上限価格を超えているため記録できません。",
+        "Enter a valid positive integer.": "枚数は1〜100の整数で入れてください。"
+      };
+      return map[code] || "記録できませんでした。通信状況を確認して、もう一度お試しください。";
+    }
+
+    function setOroshiMode(on) {
+      oroshi.open = on;
+      document.body.classList.toggle("oroshi-mode", on);
+      renderTabs();
+      if (on) loadOroshi(false);
+    }
+
+    async function loadOroshi(force) {
+      if (oroshi.loading) return;
+      if (oroshi.loaded && !force && Date.now() - (oroshi.at || 0) < 30000) { renderOroshi(); return; }
+      oroshi.loading = true;
+      document.getElementById("oroshiList").innerHTML = '<div class="oroshi-empty">読み込み中…</div>';
+      try {
+        oroshi.cards = await oroshiRpc("sotaiList", []);
+        oroshi.loaded = true; oroshi.at = Date.now();
+      } catch (e) {
+        document.getElementById("oroshiList").innerHTML = '<div class="oroshi-empty"></div>';
+        document.querySelector("#oroshiList .oroshi-empty").textContent = e.message;
+        oroshi.loading = false; return;
+      }
+      oroshi.loading = false;
+      renderOroshi();
+    }
+
+    function renderOroshi() {
+      const list = document.getElementById("oroshiList");
+      const q = (elements.keyword.value || "").trim().toLowerCase();
+      const cards = oroshi.cards.filter(c => !q || [c.name, c.number, c.set, c.rarity].join(" ").toLowerCase().includes(q));
+      document.getElementById("oroshiCount").textContent = cards.length + "件";
+      list.replaceChildren();
+      if (!cards.length) {
+        const empty = document.createElement("div");
+        empty.className = "oroshi-empty";
+        empty.textContent = oroshi.cards.length ? "検索に一致するカードはありません。" : "いま卸から依頼されているカードはありません。";
+        list.appendChild(empty); return;
+      }
+      cards.forEach(c => {
+        const row = document.createElement("div"); row.className = "oroshi-row";
+        const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = c.image || "";
+        const info = document.createElement("div");
+        const name = document.createElement("div"); name.className = "oroshi-name"; name.textContent = c.name;
+        const meta = document.createElement("div"); meta.className = "oroshi-meta";
+        meta.textContent = [c.rarity, c.number, c.set].filter(Boolean).join(" ／ ") + (c.buyCap ? " ／ 買取上限 ¥" + Number(c.buyCap).toLocaleString("ja-JP") : "");
+        const need = document.createElement("span"); need.className = "oroshi-need";
+        need.textContent = c.unlimited ? (c.need ? "必要 " + c.need + "枚 ＋ 無制限" : "必要 無制限") : "必要 " + c.need + "枚";
+        info.append(name, meta, need);
+        const act = document.createElement("div"); act.className = "oroshi-act";
+        const input = document.createElement("input"); input.type = "number"; input.min = "1"; input.max = c.unlimited ? "100" : String(Math.min(100, c.need)); input.step = "1"; input.inputMode = "numeric"; input.placeholder = "枚数"; input.setAttribute("aria-label", c.name + " の確保枚数");
+        const button = document.createElement("button"); button.type = "button"; button.textContent = "確保";
+        const submit = async () => {
+          const qty = Number(input.value);
+          if (!Number.isInteger(qty) || qty < 1 || qty > 100) { showToast("枚数は1〜100の整数で入れてください"); return; }
+          if (!c.unlimited && qty > c.need) { showToast("必要枚数（" + c.need + "枚）を超えています"); return; }
+          if (oroshi.busy.has(c.id)) return;
+          if (!window.confirm(c.name + " を " + qty + "枚、確保として記録します。よろしいですか？")) return;
+          oroshi.busy.add(c.id); button.disabled = true; input.disabled = true;
+          try {
+            await oroshiRpc("sotaiRecord", [c.id, qty]);
+            showToast("記録しました：" + c.name + " " + qty + "枚");
+            oroshi.loaded = false;
+            oroshi.busy.delete(c.id);
+            await loadOroshi(true);
+          } catch (e) {
+            oroshi.busy.delete(c.id); button.disabled = false; input.disabled = false;
+            showToast(e.message);
+          }
+        };
+        button.addEventListener("click", submit);
+        input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+        act.append(input, button);
+        row.append(img, info, act);
+        list.appendChild(row);
+      });
+    }
+
     function renderTabs() {
       const fragment = document.createDocumentFragment();
 
       getVisibleTabTypes().forEach((type) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "tab-button" + (state.currentTab === type ? " active" : "");
+        button.className = "tab-button" + (!oroshi.open && state.currentTab === type ? " active" : "");
         button.setAttribute("aria-current", state.currentTab === type ? "page" : "false");
 
         const label = document.createTextNode(TYPE_META[type].short);
@@ -3001,9 +3144,17 @@
         count.textContent = getTabCount(type);
 
         button.append(label, count);
-        button.addEventListener("click", () => switchTab(type));
+        button.addEventListener("click", () => { if (oroshi.open) setOroshiMode(false); switchTab(type); });
         fragment.appendChild(button);
       });
+
+      const oroshiButton = document.createElement("button");
+      oroshiButton.type = "button";
+      oroshiButton.className = "tab-button oroshi-tab" + (oroshi.open ? " active" : "");
+      oroshiButton.setAttribute("aria-current", oroshi.open ? "page" : "false");
+      oroshiButton.textContent = "卸素体買取";
+      oroshiButton.addEventListener("click", () => setOroshiMode(true));
+      fragment.appendChild(oroshiButton);
 
       elements.tabRow.replaceChildren(fragment);
     }
@@ -3173,6 +3324,7 @@
       p.append(make("h3",item.name),make("div",[item.spec,item.code||"型番未登録",item.id?"ID "+item.id:"ID未登録"].filter(Boolean).join(" ／ "),"selected-meta"));
       if(item.sameName>1)p.append(make("div","同名 "+item.sameName+"件：画像・型番を確認してください","selected-note"));
       const status=getStatus(item);p.append(createBadge(status.label,status.tone));
+      const needLabelSel=needBadgeLabel(item);if(needLabelSel)p.append(createBadge(needLabelSel,"need"));
       if(hasBigStateReduction(item))p.append(make("div","状態減額大","selected-note"));
       const prices=make("div","","selected-prices");const labels=["状態A","状態A-","状態B","状態C","状態D"];const vals=[currentPriceValue(item),item.price_a_minus,item.price_b,item.price_c,item.price_d];
       if(item.is_closed||item.is_ask){prices.append(make("span",item.is_closed?"受付終了":"ASK（店頭確認）","selected-note"));}
@@ -3201,6 +3353,8 @@
       if (hasBigStateReduction(item)) {
         badges.appendChild(createBadge("⚠ 状態減額大", "regulation-alert"));
       }
+      const needLabel = needBadgeLabel(item);
+      if (needLabel) badges.appendChild(createBadge(needLabel, "need"));
       const status = getStatus(item);
       badges.appendChild(createBadge(status.label, status.tone));
       if (item.is_capped && !item.portal_change && !item.is_closed && !item.is_ask) badges.appendChild(createBadge("価格変動／終了", "warning"));
@@ -3283,6 +3437,11 @@
       }
       const status = getStatus(item);
       statusCell.appendChild(createBadge(status.label, status.tone));
+      const needLabelRow = needBadgeLabel(item);
+      if (needLabelRow) {
+        statusCell.appendChild(document.createElement("br"));
+        statusCell.appendChild(createBadge(needLabelRow, "need"));
+      }
       if (hasBigStateReduction(item)) {
         statusCell.appendChild(document.createElement("br"));
         statusCell.appendChild(createBadge("⚠ 状態減額大", "regulation-alert"));
@@ -3354,6 +3513,13 @@
         masterCell
       );
       return row;
+    }
+
+    function needBadgeLabel(item) {
+      if (!item || item.is_closed || item.is_ask) return "";
+      const raw = String(item.need_qty === undefined || item.need_qty === null ? "" : item.need_qty).trim();
+      if (!raw) return "";
+      return raw === "無制限" ? "卸 必要：無制限" : "卸 必要 " + raw + "枚";
     }
 
     function createBadge(label, tone) {
