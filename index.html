@@ -1012,6 +1012,7 @@
     .oroshi-row img { width: 56px; height: 78px; object-fit: contain; border-radius: 6px; background: #f3f5f7; }
     .oroshi-name { font-weight: 700; line-height: 1.4; }
     .oroshi-meta { color: #66717d; font-size: 12px; margin-top: 2px; }
+    .oroshi-price { margin-top: 4px; font-size: 15px; font-weight: 700; color: #1f2933; }
     .oroshi-need { display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px; border: 1px solid #0e7c66; background: #e6f6f1; color: #0b5c4c; font-size: 12px; font-weight: 700; }
     .oroshi-act { display: flex; gap: 6px; align-items: center; }
     .oroshi-act input { width: 76px; min-height: 40px; padding: 0 8px; font-size: 16px; text-align: right; border: 1px solid #b9c3cc; border-radius: 8px; }
@@ -3068,6 +3069,11 @@
       document.getElementById("oroshiList").innerHTML = '<div class="oroshi-empty">読み込み中…</div>';
       try {
         oroshi.cards = await oroshiRpc("sotaiList", []);
+        try {
+          const feed = await (await fetch("./feeds/staff/sotai.json?t=" + Date.now(), { cache: "no-store" })).json();
+          const list = Array.isArray(feed) ? feed : (feed.items || []);
+          oroshi.prices = new Map(list.map(x => [x.name, x]));
+        } catch (e) { oroshi.prices = new Map(); }
         oroshi.loaded = true; oroshi.at = Date.now();
       } catch (e) {
         document.getElementById("oroshiList").innerHTML = '<div class="oroshi-empty"></div>';
@@ -3099,7 +3105,10 @@
         meta.textContent = [c.rarity, c.number, c.set].filter(Boolean).join(" ／ ") + (c.buyCap ? " ／ 買取上限 ¥" + Number(c.buyCap).toLocaleString("ja-JP") : "");
         const need = document.createElement("span"); need.className = "oroshi-need";
         need.textContent = c.unlimited ? (c.need ? "必要 " + c.need + "枚 ＋ 無制限" : "必要 無制限") : "必要 " + c.need + "枚";
-        info.append(name, meta, need);
+        const pr = oroshi.prices && oroshi.prices.get(c.name);
+        const price = document.createElement("div"); price.className = "oroshi-price";
+        price.textContent = pr ? "状態A " + (pr.price_a || "—") + " ／ 状態A- " + (pr.price_a_minus || "—") : "";
+        info.append(name, meta, price, need);
         const act = document.createElement("div"); act.className = "oroshi-act";
         const input = document.createElement("input"); input.type = "number"; input.min = "1"; input.max = c.unlimited ? "100" : String(Math.min(100, c.need)); input.step = "1"; input.inputMode = "numeric"; input.placeholder = "枚数"; input.setAttribute("aria-label", c.name + " の確保枚数");
         const button = document.createElement("button"); button.type = "button"; button.textContent = "確保";
