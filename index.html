@@ -2534,7 +2534,7 @@
     function staffPruneCache(){if(state.feedManifest){const keep=new Set(FEED_CATS.map(k=>k+":"+state.feedManifest.categories[k]?.version));for(const key of state.feedCache.keys())if(!keep.has(key))state.feedCache.delete(key);}}
     function staffFavoriteCats(){return legacyFavorites.size?FEED_CATS:[...new Set([...favoriteKeys].map(k=>k.split("::")[0]).filter(k=>FEED_CATS.includes(k)))];}
     async function staffEnsure(cats){const m=state.feedManifest;if(!m)return;const need=[...new Set(cats)].filter(k=>FEED_CATS.includes(k)&&!state.loaded.has(k));if(!need.length)return;const data=await Promise.all(need.map(k=>staffFetchCategory(m,k)));if(state.feedManifest!==m)return;need.forEach((k,i)=>staffHydrateCategory(k,data[i]));staffRebuild();}
-    function renderStaffHours(store){if(!store)return;const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const h=(store.schedule||[]).find(x=>x.date===today)||(store.schedule||[]).find(x=>x.date==="通常")||store;const now=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());const a=[["PSA",h.psaDeadline||"17:00"],["BOX",h.boxDeadline||"17:00"],["素体",h.sotaiDeadline||"17:00"]];const label=now>=h.close||a.every(x=>now>=x[1])?"本日の買取受付終了":now<h.open?"受付開始前":"買取受付中";elements.staffHours.textContent=h.closed?"本日休業":`${label} ｜ ${h.open}–${h.close} ／ ${a.map(x=>x[0]+" "+(now>=x[1]?"終了":"〜"+x[1])).join(" / ")}`+(h.note?" ／ "+h.note:"");}
+    function renderStaffHours(store){if(!store)return;const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const h=(store.schedule||[]).find(x=>x.date===today)||(store.schedule||[]).find(x=>x.date==="通常")||store;const now=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());const a=[["PSA",h.psaDeadline||"18:00"],["BOX",h.boxDeadline||"18:00"],["素体",h.sotaiDeadline||"17:00"]];const label=now>=h.close||a.every(x=>now>=x[1])?"本日の買取受付終了":now<h.open?"受付開始前":"買取受付中";elements.staffHours.textContent=h.closed?"本日休業":`${label} ｜ ${h.open}–${h.close} ／ ${a.map(x=>x[0]+" "+(now>=x[1]?"終了":"〜"+x[1])).join(" / ")}`+(h.note?" ／ "+h.note:"");}
     async function loadAllData({ manual = false, silent = false } = {}) {
       if (state.isLoading) return;
       state.isLoading = true;
@@ -2732,7 +2732,7 @@
       const stableKey = type + "::" + hashString(stableSeed);
       const searchValues = [name, reading, code, rarity, spec, masterId, ...aliases].filter(Boolean);
 
-      return {
+      return deriveChangedStates({
         ...item,
         type,
         name,
@@ -2763,6 +2763,43 @@
           combined: normalizeText(searchValues.join(" ")),
           compact: compactText(searchValues.join(" "))
         }
+      });
+    }
+
+    // 新規・価格変更のカードは状態別価格が無いので、扱いを決めてA-〜Dを計算して補う
+    // 新規＝強化扱い / 値下げ＝掲載状況そのまま / 値上げ＝通常→強化・強化→超強化
+    function deriveChangedStates(item) {
+      if (item.type !== "psa" && item.type !== "box") return item;
+      if (item.portal_change !== "新規" && item.portal_change !== "価格変更") return item;
+      if (item.is_closed || item.is_ask) return item;
+      if ([item.price_a_minus, item.price_b, item.price_c, item.price_d, item.price_state].some(hasValue)) return item;
+      const base = numericPrice(currentPriceValue(item));
+      if (!(base > 0)) return item;
+      const order = ["normal", "boost", "super"];
+      const labels = { normal: "通常", boost: "強化", super: "超強化" };
+      let tier = item.status === "超強化" ? "super" : item.status === "強化" ? "boost" : "normal";
+      let reason;
+      if (item.portal_change === "新規") {
+        tier = "boost";
+        reason = "新規のため強化扱い";
+      } else {
+        const old = numericPrice(item.portal_old_price);
+        if (old > 0 && base > old) {
+          tier = order[Math.min(order.indexOf(tier) + 1, 2)];
+          reason = "値上げのため" + labels[tier] + "扱い";
+        } else {
+          reason = "値下げ・同額のため掲載状況（" + labels[tier] + "）のまま";
+        }
+      }
+      const rates = CALC_RATES[item.type][tier];
+      const fmt = (v) => (v === null ? "" : "¥" + v.toLocaleString("ja-JP"));
+      return {
+        ...item,
+        price_a_minus: fmt(calcPrice(base, rates.a_minus, "a_minus")),
+        price_b: fmt(calcPrice(base, rates.b, "b")),
+        price_c: fmt(calcPrice(base, rates.c, "c")),
+        price_d: fmt(calcPrice(base, rates.d, "d")),
+        derived_note: "A-以下は計算値（" + reason + "）"
       };
     }
 
@@ -3689,7 +3726,7 @@
       return button;
     }
     function appendPriceComparison(container,item){if(item.portal_change!=="価格変更"||item.is_closed||item.is_ask)return;const old=numericPrice(item.portal_old_price),now=numericPrice(currentPriceValue(item));if(old<=0||now<0)return;const delta=now-old;const el=document.createElement("div");el.className="price-comparison "+(delta>=0?"up":"down");el.textContent=`変更前 ${old.toLocaleString("ja-JP")}円 ／ ${delta>=0?"＋":"−"}${Math.abs(delta).toLocaleString("ja-JP")}円 (${delta>=0?"+":""}${(delta/old*100).toFixed(1)}%)`;container.append(el);}
-    function appendStateCheck(container,item){if(!item.portal_change||item.is_closed||item.is_ask)return;const exists=[item.price_a_minus,item.price_b,item.price_c,item.price_d,item.price_state].some(hasValue);if(!exists){const el=document.createElement("div");el.className="state-check";el.textContent="状態別価格は要確認";container.append(el);}}
+    function appendStateCheck(container,item){if(item.derived_note&&!item.is_closed&&!item.is_ask){const n=document.createElement("div");n.className="state-check";n.textContent=item.derived_note;container.append(n);return;}if(!item.portal_change||item.is_closed||item.is_ask)return;const exists=[item.price_a_minus,item.price_b,item.price_c,item.price_d,item.price_state].some(hasValue);if(!exists){const el=document.createElement("div");el.className="state-check";el.textContent="状態別価格は要確認";container.append(el);}}
 
     function createSubPrices(item) {
       const container = document.createElement("div");
