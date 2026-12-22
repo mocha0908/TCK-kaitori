@@ -1000,7 +1000,7 @@
     }
 
 
-    /* 卸素体買取タブ */
+    /* 卸の買取タブ */
     body.oroshi-mode .toolbar, body.oroshi-mode .notice-banner, body.oroshi-mode .loader, body.oroshi-mode #resultArea, body.oroshi-mode #emptyState, body.oroshi-mode .guarantee-panel { display: none !important; }
     .oroshi-panel { display: none; padding: 4px 0 40px; }
     body.oroshi-mode .oroshi-panel { display: block; }
@@ -2065,12 +2065,13 @@
 
   <main class="page-main" id="results">
 
-    <section class="oroshi-panel" id="oroshiPanel" aria-label="卸素体買取">
+    <section class="oroshi-panel" id="oroshiPanel" aria-label="卸の買取">
       <div class="oroshi-head">
-        <strong>卸素体買取</strong><span id="oroshiCount"></span>
+        <strong>卸の買取</strong><span id="oroshiCount"></span>
         <button class="text-button" id="oroshiReload" type="button">最新に更新</button>
       </div>
-      <p class="oroshi-note">卸の取引先から依頼が入っているカードです。素体を買い取ったら枚数を入れて「確保」を押すと、Wholesaleに確保として記録され、必要枚数が減ります（依頼の古い順に自動で割り当て）。間違えたときはWholesale管理画面の確保明細から取り消せます。</p>
+      <div class="oroshi-head"><label>カテゴリ <select id="deskCat"><option>全部</option><option>PSA</option><option>BOX</option><option>素体</option></select></label><label>卸先 <select id="deskDest"><option value="*">卸先すべて</option></select></label></div><p class="oroshi-note" id="deskMsg" role="status"></p>
+      <details id="priorRaw" class="oroshi-note"><summary>従来の素体確保（数量入力）</summary><div class="oroshi-head"><span id="priorRawCount"></span><button type="button" id="priorRawReload">素体を再読込</button></div><div class="oroshi-list" id="priorRawList"></div></details>
       <div class="oroshi-list" id="oroshiList"></div>
     </section>
 
@@ -3121,7 +3122,7 @@
         signal: AbortSignal.timeout(30000)
       });
       const data = await response.json().catch(() => null);
-      if (!data || !data.ok) throw new Error(oroshiErrorText(data && data.error));
+      if (!data || !data.ok) {const e=new Error(oroshiErrorText(data && data.error));e.definitive=['Quantity exceeds request.','Request is not active.','Price exceeds maximum.','Invalid request.'].includes(data?.error);throw e;}
       return data.result;
     }
 
@@ -3143,11 +3144,12 @@
       if (on) loadOroshi(false);
     }
 
-    async function loadOroshi(force) {
+
+    async function loadPriorRaw(force) {
       if (oroshi.loading) return;
-      if (oroshi.loaded && !force && Date.now() - (oroshi.at || 0) < 30000) { renderOroshi(); return; }
+      if (oroshi.loaded && !force && Date.now() - (oroshi.at || 0) < 30000) { renderPriorRaw(); return; }
       oroshi.loading = true;
-      document.getElementById("oroshiList").innerHTML = '<div class="oroshi-empty">読み込み中…</div>';
+      document.getElementById("priorRawList").innerHTML = '<div class="oroshi-empty">読み込み中…</div>';
       try {
         oroshi.cards = await oroshiRpc("sotaiList", []);
         try {
@@ -3157,19 +3159,19 @@
         } catch (e) { oroshi.prices = new Map(); }
         oroshi.loaded = true; oroshi.at = Date.now();
       } catch (e) {
-        document.getElementById("oroshiList").innerHTML = '<div class="oroshi-empty"></div>';
-        document.querySelector("#oroshiList .oroshi-empty").textContent = e.message;
+        document.getElementById("priorRawList").innerHTML = '<div class="oroshi-empty"></div>';
+        document.querySelector("#priorRawList .oroshi-empty").textContent = e.message;
         oroshi.loading = false; return;
       }
       oroshi.loading = false;
-      renderOroshi();
+      renderPriorRaw();
     }
 
-    function renderOroshi() {
-      const list = document.getElementById("oroshiList");
+    function renderPriorRaw() {
+      const list = document.getElementById("priorRawList");
       const q = (elements.keyword.value || "").trim().toLowerCase();
       const cards = oroshi.cards.filter(c => !q || [c.name, c.number, c.set, c.rarity].join(" ").toLowerCase().includes(q));
-      document.getElementById("oroshiCount").textContent = cards.length + "件";
+      document.getElementById("priorRawCount").textContent = cards.length + "件";
       list.replaceChildren();
       if (!cards.length) {
         const empty = document.createElement("div");
@@ -3205,7 +3207,7 @@
             showToast("記録しました：" + c.name + " " + qty + "枚");
             oroshi.loaded = false;
             oroshi.busy.delete(c.id);
-            await loadOroshi(true);
+            await loadPriorRaw(true);
           } catch (e) {
             oroshi.busy.delete(c.id); button.disabled = false; input.disabled = false;
             showToast(e.message);
@@ -3219,6 +3221,70 @@
       });
     }
 
+    document.getElementById('priorRaw').ontoggle=e=>{if(e.target.open)loadPriorRaw(true)};
+    document.getElementById('priorRawReload').onclick=()=>loadPriorRaw(true);
+    const deskState={rows:[],cat:'全部',dest:'*',at:0,loading:false,unavailable:false,busy:new Set(),pick:new Map()};
+    async function loadOroshi(force){
+      if(deskState.loading)return;
+      if(!force&&Date.now()-deskState.at<20000){renderOroshi();return}
+      deskState.loading=true;
+      try{
+        const [r,raw]=await Promise.all([oroshiRpc('deskList',[]),fetch('./feeds/staff/sotai.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[])]);deskState.grades=Array.isArray(raw)?raw:(raw.items||[]);if(!Array.isArray(r?.items))throw Error('形式不正');
+        deskState.rows=r.items;deskState.unavailable=!r.sheetAvailable;deskState.at=Date.now();renderOroshi();
+      }catch(e){oroshi.loaded=false;deskState.at=0;deskState.rows=[];const l=document.querySelector('#oroshiList');l.textContent='取得できませんでした。「最新に更新」で再取得してください。';document.getElementById('oroshiCount').textContent='未確認'}
+      finally{deskState.loading=false}
+    }
+    function renderOroshi(){
+      if(document.getElementById('priorRaw').open&&oroshi.loaded)renderPriorRaw();
+      const el=(type,cls='',txt='')=>{const n=document.createElement(type);n.className=cls;n.textContent=txt;return n};
+      const filter=document.getElementById('deskDest'),labels=new Map(deskState.rows.map(x=>[x.dest,x.label]));
+      const option=(s,v)=>new Option(s,v);filter.replaceChildren(option('卸先すべて','*'),...[...labels].map(([d,label])=>option(label,d)));
+      filter.value=labels.has(deskState.dest)?deskState.dest:'*';deskState.dest=filter.value;
+      document.getElementById('deskMsg').textContent=deskState.unavailable?'共同取引の注文を取得できませんでした。素体など取得済みの依頼だけを表示しています。':'優先順位の高い卸先を最初に選びます。確保の送信中は同じ商品を元のスプレッドシートで編集しないでください。';
+      const q=(elements.keyword.value||'').normalize('NFKC').trim().toLowerCase(),map=new Map();
+      for(const r of deskState.rows){if(deskState.cat!=='全部'&&r.category!==deskState.cat||deskState.dest!=='*'&&r.dest!==deskState.dest)continue;
+        if(q&&!(r.name+' '+r.number+' '+r.set+' '+r.category+' '+r.label).normalize('NFKC').toLowerCase().includes(q))continue;
+        if(!map.has(r.sku))map.set(r.sku,[]);map.get(r.sku).push(r)}
+      document.getElementById('oroshiCount').textContent=map.size+'商品';const list=document.getElementById('oroshiList');list.replaceChildren();
+      {const pending=Object.keys(sessionStorage).filter(k=>k.startsWith('tck-staff-op:'));for(const k of pending){let job;try{job=JSON.parse(sessionStorage.getItem(k))}catch{continue}const msg=el('p','oroshi-note','結果確認待ち：'+job.qty+'点（¥'+job.unit+'） '),bu=el('button','','反映を確認');bu.onclick=async()=>{bu.disabled=true;try{const r=await oroshiRpc('deskStatus',[job]);if(r.status==='rejected'){sessionStorage.removeItem(k);showToast('記録されませんでした。最新の内容で入力してください');await loadOroshi(true)}else if(r.status==='applied'){sessionStorage.removeItem(k);showToast('元データへの確保を確認しました');await loadOroshi(true)}else{showToast(r.status==='review'?'記録に差異があります。再送せず受付番号 '+job.key+' を管理者にお知らせください':r.status==='pending'?'元シートの反映待ちです':'記録は見つかりません。同じ数量・単価で再送できます。')}}catch(e){if(e.definitive){sessionStorage.removeItem(k);showToast('反映されませんでした。最新の残りで新しく入力してください');await loadOroshi(true)}else showToast('まだ結果を確認できません')}finally{bu.disabled=false}};msg.append(bu);list.append(msg)}}
+      if(!map.size){list.append(el('p','oroshi-empty','該当する依頼はありません。'));return}
+      for(const [sku,rs] of map){
+        rs.sort((a,b)=>a.rank-b.rank||a.label.localeCompare(b.label,'ja')||b.unit-a.unit);const offerId=s=>s.dest+':'+s.version;let o=rs.find(v=>offerId(v)===deskState.pick.get(sku))||rs[0];
+        const row=el('div','oroshi-row'),img=el('img');img.loading='lazy';img.alt='';if(/^https:\/\//.test(o.image))img.src=o.image;
+        const info=el('div'), name=el('div','oroshi-name',o.name), meta=el('div','oroshi-meta',[o.category,o.number,o.set].filter(Boolean).join(' ／ '));
+        const select=el('select');select.setAttribute('aria-label','確保先 '+o.name);
+        rs.forEach((s,i)=>select.add(option(s.label+(i===0&&rs.length>1?'（優先）':'')+'：¥'+Number(s.unit).toLocaleString('ja-JP')+'／'+(s.remain===null?'無制限':'残り'+s.remain),offerId(s))));
+        select.value=offerId(o);select.onchange=()=>{deskState.pick.set(sku,select.value);renderOroshi()};
+        const price=el('div','oroshi-price','買取単価 ¥'+Number(o.unit).toLocaleString('ja-JP')+(o.cap!=null?' ／ 上限 ¥'+Number(o.cap).toLocaleString('ja-JP'):''));
+        if(o.source==='raw'&&o.number){const norm=v=>String(v||'').normalize('NFKC').trim().toLowerCase();const ms=(deskState.grades||[]).filter(x=>!x.is_closed&&!x.is_ask&&norm(x.name)===norm(o.name)&&norm(x.code||x.portal_product_code)===norm(o.number)&&(!x.set||!o.set||norm(x.set)===norm(o.set)));if(ms.length===1)price.textContent+=' ／ 店頭参考 A '+displayPrice(ms[0].price_a)+'・A- '+displayPrice(ms[0].price_a_minus);}
+        const unitName=o.category==='BOX'?'箱':'枚';const need=el('span','oroshi-need',o.remain===null?'無制限':'残り '+o.remain+unitName);
+        info.append(name,meta,select,price,need);
+        const act=el('div','oroshi-act'),qty=el('input'),amount=el('input');qty.type=amount.type='number';qty.min='1';qty.max=String(Math.min(o.remain??100,100));qty.step=amount.step='1';qty.inputMode=amount.inputMode='numeric';qty.placeholder='数量';qty.setAttribute('aria-label','確保数量 '+o.name);
+        amount.value=String(o.unit);amount.min='1';amount.max=String(Math.min(o.unit,o.cap??o.unit));amount.setAttribute('aria-label','実際の買取単価 '+o.name);
+        const button=el('button','','確保を記録');button.disabled=!o.writable||deskState.busy.has(sku);button.type='button';
+        if(!o.writable)button.textContent='閲覧のみ';
+        const submit=async()=>{
+          if(!o.writable||deskState.busy.has(sku))return;
+          const n=Number(qty.value),unit=Number(amount.value);if(!Number.isSafeInteger(n)||n<=0||n>Number(qty.max)||!Number.isSafeInteger(unit)||unit<1||unit>Number(amount.max)){showToast('残り・上限の範囲内の整数を入力してください');return}
+          const pendingKey='tck-staff-op:'+sku+':'+o.dest;let prev;
+          try{prev=JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch{}
+          const draft=prev||{key:crypto.randomUUID(),sku,dest:o.dest,source:o.source,version:o.version,qty:n,unit};
+          if(prev&&(prev.qty!==n||prev.unit!==unit)){showToast('前回の結果が未確認です。同じ数量・単価で再確認してください');return}
+          if(!window.confirm(o.name+'を「'+o.label+'」へ、'+draft.qty+unitName+'（買取単価 ¥'+draft.unit+'）で確保しますか？'))return;
+          // Persist the exact job before sending, including the original quote version.
+          try{sessionStorage.setItem(pendingKey,JSON.stringify(draft))}catch{showToast('二重登録を防ぐため、このブラウザでは記録できません');return}
+          deskState.busy.add(sku);button.disabled=true;
+          try{const ack=await oroshiRpc('deskRecord',[draft]);if(ack?.receipt!==draft.key||ack.qty!==draft.qty)throw Error('結果未確認');
+            if(ack.status==='rejected'){sessionStorage.removeItem(pendingKey);showToast('元シートの条件変更により記録できませんでした。最新の内容で入力してください');}else if(ack.status==='review'){showToast('書込み結果に差異があります。再送せず管理者に受付番号をお知らせください');}else if(ack.status==='pending'){showToast('受付しました。元シートへの反映待ちです');}else{sessionStorage.removeItem(pendingKey);showToast(o.label+'に'+draft.qty+unitName+'を記録しました');}}
+          catch(e){if(e?.definitive)sessionStorage.removeItem(pendingKey);showToast(e?.message||'結果未確認です。同じ内容で再確認してください')}
+          finally{deskState.busy.delete(sku);await loadOroshi(true)}
+        };button.onclick=submit;qty.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}};
+        act.append(amount,qty,button);row.append(img,info,act);list.append(row);
+      }
+    }
+    document.getElementById('oroshiReload').onclick=()=>loadOroshi(true);
+    document.getElementById('deskCat').onchange=e=>{deskState.cat=e.target.value;renderOroshi()};
+    document.getElementById('deskDest').onchange=e=>{deskState.dest=e.target.value;renderOroshi()};
     function renderTabs() {
       const fragment = document.createDocumentFragment();
 
@@ -3242,7 +3308,7 @@
       oroshiButton.type = "button";
       oroshiButton.className = "tab-button oroshi-tab" + (oroshi.open ? " active" : "");
       oroshiButton.setAttribute("aria-current", oroshi.open ? "page" : "false");
-      oroshiButton.textContent = "卸素体買取";
+      oroshiButton.textContent = "卸の買取";
       oroshiButton.addEventListener("click", () => setOroshiMode(true));
       fragment.appendChild(oroshiButton);
 
@@ -3606,11 +3672,13 @@
       return row;
     }
 
+    function employeeLimit_(item){if(!item)return "";const v=item.buyback_limit;if(item.is_closed)return "受付上限 0"+(item.type==="box"?"箱":"枚");if(Number.isSafeInteger(v)&&v>=0)return '受付上限 '+v+(item.type==='box'?'箱':'枚');if(v==='無制限'||item.buyback_unlimited===true)return '受付上限 無制限';const old=cleanValue(item.price_limit);return old?'受付上限 '+old:''}
     function needBadgeLabel(item) {
+      const limit=employeeLimit_(item);if(limit)return limit;
       if (!item || item.is_closed || item.is_ask) return "";
       const raw = String(item.need_qty === undefined || item.need_qty === null ? "" : item.need_qty).trim();
       if (!raw) return "";
-      return raw === "無制限" ? "卸 必要：無制限" : "卸 必要 " + raw + "枚";
+      return raw === "無制限" ? "卸 必要：無制限" : "卸 必要 " + raw + (item.type==="box"?"箱":"枚");
     }
 
     function createBadge(label, tone) {
