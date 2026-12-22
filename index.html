@@ -4386,7 +4386,7 @@
 
     function isStaffAutoUpdateTime(date=new Date()) {
       const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
-      return hm>="11:50"&&hm<"20:00";
+      return hm>="10:50"&&hm<"20:00";
     }
 
     function renderFreshness() {
@@ -4422,7 +4422,7 @@
         elements.freshnessNote.textContent = "配信元の更新情報から取得";
         elements.freshnessCard.classList.add("warning");
       } else {
-        elements.freshnessNote.textContent = isStaffAutoUpdateTime() ? "本日公開済み（最新取得時刻とは別）" : "自動更新停止中（11:50再開）";
+        elements.freshnessNote.textContent = isStaffAutoUpdateTime() ? "本日公開済み（最新取得時刻とは別）" : "自動更新停止中（10:50再開）";
       }
     }
 
