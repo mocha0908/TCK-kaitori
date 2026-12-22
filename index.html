@@ -3260,7 +3260,7 @@
         const unitName=o.category==='BOX'?'箱':'枚';const need=el('span','oroshi-need',o.remain===null?'無制限':'残り '+o.remain+unitName);
         info.append(name,meta,select,price,need);
         const act=el('div','oroshi-act'),qty=el('input'),amount=el('input');qty.type=amount.type='number';qty.min='1';qty.max=String(Math.min(o.remain??100,100));qty.step=amount.step='1';qty.inputMode=amount.inputMode='numeric';qty.placeholder='数量';qty.setAttribute('aria-label','確保数量 '+o.name);
-        amount.value=String(o.unit);amount.min='1';amount.max=String(Math.min(o.unit,o.cap??o.unit));amount.setAttribute('aria-label','実際の買取単価 '+o.name);
+        amount.value=String(o.unit);amount.readOnly=o.source==='sheet';if(amount.readOnly)amount.title='共同取引はシートの本日買取単価を使用します';amount.min='1';amount.max=String(Math.min(o.unit,o.cap??o.unit));amount.setAttribute('aria-label','実際の買取単価 '+o.name);
         const button=el('button','','確保を記録');button.disabled=!o.writable||deskState.busy.has(sku);button.type='button';
         if(!o.writable)button.textContent='閲覧のみ';
         const submit=async()=>{
