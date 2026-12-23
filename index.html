@@ -2230,6 +2230,8 @@
       psa: { label: "PSA鑑定品", short: "PSA10" },
       box: { label: "未開封BOX", short: "BOX" },
       sotai: { label: "素体", short: "素体" },
+      oldraw: { label: "旧弾素体", short: "旧弾素体" },
+      carddass: { label: "カードダスなど素体", short: "カードダスなど素体" },
       fav: { label: "お気に入り", short: "★お気に入り" }
     });
 
@@ -2259,6 +2261,8 @@
       psa: [],
       box: [],
       sotai: [],
+      oldraw: [],
+      carddass: [],
       all: []
     };
 
@@ -2278,7 +2282,7 @@
       ),
       filteredRows: [],
       displayLimit: CONFIG.pageSize,
-      matchCounts: { psa: 0, box: 0, sotai: 0, fav: 0 },
+      matchCounts: { psa: 0, box: 0, sotai: 0, oldraw: 0, carddass: 0, fav: 0 },
       dataUpdatedAt: null,
       portalDate: "",
       updateSource: "",
@@ -2527,7 +2531,9 @@
       });
     }
 
-    const FEED_CATS=["psa","box","sotai"];
+    const FEED_CATS=["psa","box","sotai","oldraw","carddass"];
+    const NEW_RAW_CATS=new Set(["oldraw","carddass"]);
+    const isRawCategory=type=>type==="sotai"||NEW_RAW_CATS.has(type);
     async function staffFetchJson(url){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(url,{cache:"no-store",signal:controller.signal});if(!response.ok)throw Error("HTTP "+response.status);return {data:await response.json(),response};}finally{clearTimeout(timer);}}
     async function staffFetchCategory(m,cat){const meta=m.categories[cat];if(!meta?.count)return [];const key=cat+":"+meta.version;if(state.feedCache.has(key))return state.feedCache.get(key);if(state.pending.has(key))return state.pending.get(key);const p=(async()=>{const {data}=await staffFetchJson(CONFIG.feedBase+meta.path+"?v="+encodeURIComponent(meta.version));if(data.version!==meta.version||!Array.isArray(data.items)||data.items.length!==meta.count)throw Error("分割データのバージョン不一致");state.feedCache.set(key,data.items);return data.items;})();state.pending.set(key,p);try{return await p;}finally{state.pending.delete(key);}}
     function staffHydrateCategory(cat,rows){database[cat]=rows.map((item,i)=>formatItem(item,cat,cat==="psa"?"PSA10":cat==="box"?"BOX":"",i));state.loaded.add(cat);}
@@ -2561,7 +2567,7 @@
         // 同じバージョンなら検索結果・表示位置を維持する。
         if(payload.version&&state.feedManifest?.version===payload.version){Object.assign(state.feedManifest,payload);state.dataUpdatedAt=updateInfo.date;state.portalDate=cleanValue(payload.portal_date);state.updateSource=updateInfo.source;state.lastFetchAt=new Date();state.hasConnectionError=false;elements.loader.hidden=true;elements.noticeBanner.classList.remove("visible");renderStaffHours(payload.store);renderFreshness();if(manual)showToast("最新データです（変更なし）");return;}
         const first=FEED_CATS.find(k=>payload.categories[k]?.count>0)||"psa";
-        const selected=FEED_CATS.includes(state.currentTab)&&payload.categories[state.currentTab]?.count?state.currentTab:first;
+        const selected=FEED_CATS.includes(state.currentTab)&&(payload.categories[state.currentTab]?.count||NEW_RAW_CATS.has(state.currentTab)&&payload.categories[state.currentTab])?state.currentTab:first;
         const cats=[...new Set([...state.loaded,...staffFavoriteCats(),selected,...(elements.keyword.value||state.batchIds?FEED_CATS:[])])].filter(k=>FEED_CATS.includes(k));
         const results=await Promise.all(cats.map(k=>staffFetchCategory(payload,k)));
         state.feedManifest=payload;state.loaded.clear();FEED_CATS.forEach(k=>database[k]=[]);cats.forEach((k,i)=>staffHydrateCategory(k,results[i]));staffPruneCache();staffRebuild();renderStaffHours(payload.store);
@@ -2607,7 +2613,7 @@
         throw new Error("データ形式が正しくありません");
       }
 
-      const categories = ["psa", "box", "sotai"];
+      const categories = FEED_CATS;
       if (!categories.some((key) => Array.isArray(payload[key]))) {
         throw new Error("商品データが見つかりません");
       }
@@ -2689,7 +2695,8 @@
       database.sotai = sotaiRows.map((item, index) =>
         formatItem(item, "sotai", "", psaRows.length + boxRows.length + index)
       );
-      database.all = [...database.psa, ...database.box, ...database.sotai];
+      for(const type of NEW_RAW_CATS)database[type]=(payload[type]||[]).map((item,index)=>formatItem(item,type,"",index));
+      database.all = FEED_CATS.flatMap(type=>database[type]);
 
       migrateFavorites();
     }
@@ -2988,7 +2995,7 @@
       elements.clearButton.classList.toggle("visible", Boolean(query||state.batchIds));
 
       const counts = {}, matched={};
-      ["psa", "box", "sotai"].forEach((type) => {
+      FEED_CATS.forEach((type) => {
         matched[type]=searchItems(database[type],query);counts[type]=matched[type].length;
       });
       counts.fav = searchItems(
@@ -3000,8 +3007,8 @@
       // 0件のカテゴリはタブに表示しないため、現在のカテゴリが0件なら
       // 結果のある先頭カテゴリへ自動で切り替える。
       const visibleTypes = getVisibleTabTypes();
-      if (visibleTypes.length > 0 && !visibleTypes.includes(state.currentTab)) {
-        state.currentTab = visibleTypes[0];
+      if (visibleTypes.length > 0 && (!visibleTypes.includes(state.currentTab)||(state.query&&getTabCount(state.currentTab)===0&&visibleTypes.some(type=>getTabCount(type)>0)))) {
+        state.currentTab = visibleTypes.find(type=>getTabCount(type)>0)||visibleTypes[0];
         state.initialKey = "ALL";
         state.rarityKey = "ALL";
         applyCategoryDefaultSort(state.currentTab);
@@ -3023,7 +3030,7 @@
         }
 
         if (state.rarityKey !== "ALL") {
-          return item.type === "sotai" && item.rarity === state.rarityKey;
+          return isRawCategory(item.type) && item.rarity === state.rarityKey;
         }
 
         return true;
@@ -3109,7 +3116,7 @@
     }
 
     function getVisibleTabTypes() {
-      return ["psa", "box", "sotai", "fav"].filter((type) => getTabCount(type) > 0);
+      return [...FEED_CATS,"fav"].filter((type) => getTabCount(type)>0||NEW_RAW_CATS.has(type)&&!!state.feedManifest?.categories[type]);
     }
 
     const OROSHI_API = "https://tck-wholesale-api.sengoku-akb.workers.dev/rpc";
@@ -3338,7 +3345,7 @@
       if (!state.query) return;
 
       const currentType = state.currentTab;
-      const matches = ["psa", "box", "sotai"]
+      const matches = FEED_CATS
         .filter((type) => type !== currentType && state.matchCounts[type] > 0);
 
       if (matches.length === 0) return;
@@ -3382,11 +3389,11 @@
     function buildRarityBar() {
       const favoriteSotai = state.currentTab === "fav"
         ? database.all.filter(
-            (item) => item.type === "sotai" && favoriteKeys.has(item.stableKey)
+            (item) => isRawCategory(item.type) && favoriteKeys.has(item.stableKey)
           )
         : [];
-      const source = state.currentTab === "sotai"
-        ? database.sotai
+      const source = isRawCategory(state.currentTab)
+        ? database[state.currentTab]
         : state.currentTab === "fav"
           ? favoriteSotai
           : [];
@@ -3868,7 +3875,9 @@
       if (item.is_closed || item.is_ask) { text.textContent = item.is_closed ? "現在は受付終了しています。" : "価格を店頭で確認してください。"; return text; }
       if (item.portal_change === "価格変更" || item.portal_change === "新規") { text.textContent = "ポータルの最新価格。状態別価格は必要に応じて確認してください。"; return text; }
 
-      if (item.type === "sotai") {
+      if (NEW_RAW_CATS.has(item.type)) {
+        text.textContent = "設定済みの自店・状態別買取価格を使用してください。";
+      } else if (item.type === "sotai") {
         text.textContent = "自店価格を使用してください。ラッシュ価格は参考情報です。";
       } else {
         const reduce = cleanValue(item.price_reduce);
@@ -3958,7 +3967,7 @@
       if (item.is_ask) return {label:"ASK・要確認",tone:"warning"};
       if (item.portal_change === "新規") return {label:"新規買取",tone:"success"};
       if (item.portal_change === "価格変更") return {label:"価格変更",tone:"warning"};
-      if (item.type === "sotai") {
+      if (isRawCategory(item.type)) {
         return { label: "価格掲載", tone: "neutral" };
       }
 
@@ -3973,7 +3982,7 @@
     function currentPriceValue(item) {
       if (item.is_closed) return "受付終了";
       if (item.is_ask) return "ASK";
-      if (item.type === "sotai") return item.price_a;
+      if (isRawCategory(item.type)) return item.price_a;
       if (hasValue(item.price_max)) return item.price_max;
       if (hasValue(item.price_a)) return item.price_a;
       return "";
@@ -3981,7 +3990,7 @@
 
     function currentPriceLabel(item) {
       if (item.is_closed || item.is_ask || item.portal_change) return "現在の買取価格";
-      if (item.type === "sotai") return "状態A 買取価格";
+      if (isRawCategory(item.type)) return "状態A 買取価格";
       return "買取価格（状態A）";
     }
 
@@ -4299,7 +4308,7 @@
       });
       actions.appendChild(reset);
 
-      const otherTypes = ["psa", "box", "sotai"].filter(
+      const otherTypes = FEED_CATS.filter(
         (type) => type !== state.currentTab && state.matchCounts[type] > 0
       );
       otherTypes.forEach((type) => {
