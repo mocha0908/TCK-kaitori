@@ -3479,13 +3479,35 @@
     }
 
     function resetProductPanel(){const p=document.getElementById("selectedPanel");p.dataset.selected="false";p.replaceChildren();const h=document.createElement("h2");h.textContent="選択中";const t=document.createElement("p");t.textContent="商品名を選択して画像・価格を確認";p.append(h,t);}
-    function createSelectionButton(item){const b=document.createElement("button");b.type="button";b.className="selection-button";b.textContent=item.name;b.title="画像と価格の詳細を表示";b.addEventListener("focus",()=>selectProduct(item));b.addEventListener("click",()=>selectProduct(item));return b;}
+// Display-only: raw source names, IDs, search tokens and copy values stay unchanged.
+function vintageDisplayName(item){
+  const lines=String(item.name||"").split(/\r\n?|\n/).map(x=>x.trim()).filter(Boolean);
+  const rawFirst=lines.shift()||String(item.name||"");
+  const fold=x=>String(x||"").normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+  const kana=x=>fold(x).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+  const code=fold(item.code),spec=fold(item.spec||item.rarity);
+  const stripCode=x=>code?x.split(/\s+/).filter(word=>fold(word)!==code).join(" "):x;
+  const first=stripCode(rawFirst)||rawFirst;
+  const base=first.replace(/\s+(?:ノーマル?|キラ|ミラー|ホロ|修正版|エラー版)(?:\s.*)?$/u,"");
+  const baseKana=kana(base).replace(/♂/g,"おす").replace(/♀/g,"めす");
+  const reading=x=>{const words=x.normalize("NFKC").split(/\s+/).filter(Boolean);
+    return (words.length>1&&words.every(w=>/[ぁ-ゖ]/.test(w)&&/^[ぁ-ゖゝゞー・a-z0-9]+$/i.test(w)))||
+      (words.length===1&&/[ぁ-ゖ]/.test(words[0])&&(kana(x)===kana(first)||kana(x)===baseKana||(spec==="eカード・web・vs"&&/^[ぁ-ゖゝゞー・]+$/.test(words[0]))));};
+  const variants=lines.filter(x=>{const key=fold(x);return key!==code&&key!==spec&&key!==fold(rawFirst)&&key!==fold(first)&&!reading(x);}).map(stripCode).filter(Boolean);
+  return [first,...variants].join(" ／ ");
+}
+function vintageDisplayMeta(item){
+  const values=[String(item.spec||item.rarity||"").trim(),String(item.code||"").trim()].filter(Boolean);
+  return values.filter((value,i)=>values.findIndex(v=>v.normalize("NFKC").toLowerCase()===value.normalize("NFKC").toLowerCase())===i).join(" ／ ");
+}
+    const visibleProductName=item=>NEW_RAW_CATS.has(item.type)?vintageDisplayName(item):item.name;
+    function createSelectionButton(item){const b=document.createElement("button");b.type="button";b.className="selection-button";b.textContent=visibleProductName(item);b.title="画像と価格の詳細を表示";b.addEventListener("focus",()=>selectProduct(item));b.addEventListener("click",()=>selectProduct(item));return b;}
     function selectProduct(item){
       state.selectedKey=item.stableKey;document.querySelectorAll("[data-select-key]").forEach(n=>n.classList.toggle("selected-row",n.dataset.selectKey===item.stableKey));
       const p=document.getElementById("selectedPanel");p.dataset.selected="true";p.replaceChildren();const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
       p.append(make("h2","選択中"));
       if(item.imageUrl){const img=make("img","","selected-image");img.src=item.imageUrl;img.alt=item.name;img.addEventListener("click",()=>openModal(item.imageUrl,item.name));p.append(img);}
-      p.append(make("h3",item.name),make("div",[item.spec,item.code||"型番未登録",item.id?"ID "+item.id:"ID未登録"].filter(Boolean).join(" ／ "),"selected-meta"));
+      p.append(make("h3",visibleProductName(item)),make("div",NEW_RAW_CATS.has(item.type)?vintageDisplayMeta(item):[item.spec,item.code||"型番未登録",item.id?"ID "+item.id:"ID未登録"].filter(Boolean).join(" ／ "),"selected-meta"));
       if(item.sameName>1)p.append(make("div","同名 "+item.sameName+"件：画像・型番を確認してください","selected-note"));
       const status=getStatus(item);p.append(createBadge(status.label,status.tone));
       const needLabelSel=needBadgeLabel(item);if(needLabelSel)p.append(createBadge(needLabelSel,"need"));
@@ -3540,6 +3562,9 @@
 
       const meta = document.createElement("div");
       meta.className = "product-meta";
+      if(NEW_RAW_CATS.has(item.type)){
+        const label=item.code?createMetaCopy("型番",item.code):document.createElement("span");label.textContent=vintageDisplayMeta(item);meta.appendChild(label);
+      }else{
       if (item.code) meta.appendChild(createMetaCopy("型番", item.code));
       else if(item.type==="psa"){const missing=document.createElement("span");missing.textContent="型番未登録";meta.append(missing);}
       if (item.rarity || item.spec) {
@@ -3548,6 +3573,7 @@
         meta.appendChild(spec);
       }
       if (item.id) meta.appendChild(createMetaCopy("ID", item.id));
+      }
       content.appendChild(meta);
 
       const pricePanel = document.createElement("div");
@@ -3620,12 +3646,16 @@
       const name = createSelectionButton(item);
       const meta = document.createElement("div");
       meta.className = "table-product-meta";
+      if(NEW_RAW_CATS.has(item.type)){
+        const label=item.code?createMetaCopy("型番",item.code):document.createElement("span");label.textContent=vintageDisplayMeta(item);meta.appendChild(label);
+      }else{
       if (item.code) meta.appendChild(createMetaCopy("型番", item.code));
       else if(item.type==="psa"){const missing=document.createElement("span");missing.textContent="型番未登録";meta.append(missing);}
       if (item.rarity || item.spec) {
         const spec = document.createElement("span");
         spec.textContent = item.rarity || item.spec;
         meta.appendChild(spec);
+      }
       }
       productCell.append(name, meta);
       if(item.sameName>1)productCell.appendChild(createBadge('同名 '+item.sameName+'件','warning'));
@@ -3658,7 +3688,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "master-button";
-        button.textContent = item.id;
+        button.textContent = NEW_RAW_CATS.has(item.type)?"IDコピー":item.id;
         button.title = "マスタIDをコピー";
         button.addEventListener("click", () => copyValue(item.id, "マスタID"));
         masterCell.appendChild(button);
