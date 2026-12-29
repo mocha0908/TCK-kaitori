@@ -1,0 +1,123 @@
+/* KINGDOM COUNTER — staff presentation only. Original application runtime untouched. */
+html,html[data-theme="dark"]{--content-width:1600px;--radius:5px;--radius-sm:4px;--radius-lg:6px;--counter-ring:#956d14;--shadow-sm:none;--shadow:none;}
+html[data-theme="dark"]{--counter-ring:#f0d38a}
+.app-header{border-bottom:1px solid #41434b}
+.header-inner{padding:12px 24px;gap:24px}
+.brand .tck-logo{width:152px;background:white;border-radius:4px}
+.brand h1{border-left:1px solid #565960;padding-left:12px;font-size:14px;font-weight:700}
+.brand h1 span{font-size:12px;letter-spacing:.02em}
+.freshness-card{border-radius:4px;box-shadow:none;}
+.freshness-note{font-size:11px}
+.calc-open,.staff-settings>summary{border-radius:4px}
+.search-shell{background:var(--tck-surface);backdrop-filter:none;}
+.search-inner{padding:12px 24px 6px;}
+.search-row{gap:8px}
+.search-field input{border-radius:4px;box-shadow:none}
+.search-submit{border-radius:4px;min-height:44px}
+.batch-panel{margin-block:0 6px;}
+.tab-row{width:min(100%,var(--content-width));padding:0 24px 0;gap:0}
+.tab-button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;box-shadow:none;min-height:48px;padding:8px 14px;white-space:nowrap}
+.tab-button.active{border:0;border-bottom:3px solid var(--tck-gold);background:var(--tck-warn-bg);color:var(--tck-text);box-shadow:none}
+.tab-button.active .tab-count{color:var(--tck-text);background:transparent}
+.tab-button.oroshi-tab{border-color:transparent;border-left:1px solid var(--tck-line);color:var(--tck-open)}
+.tab-button.oroshi-tab.active{border-bottom-color:var(--tck-gold);background:var(--tck-open-bg)}
+.page-main{padding:12px 24px 32px}
+.toolbar{gap:4px}
+.filter-block{border-radius:4px;box-shadow:none;padding:8px}
+.filter-chip,.view-button,.density-button,#sortSelect{border-radius:4px;min-height:36px}
+.result-summary{border-radius:4px;border:1px solid var(--tck-line);padding:8px 12px;box-shadow:none}
+.workbench{grid-template-columns:minmax(0,1fr) minmax(266px,320px);gap:12px}
+.workbench-main{min-width:0}
+.table-wrap{border-radius:4px;box-shadow:none}
+.table-wrap table{min-width:710px}
+thead th{padding:9px 6px;line-height:1.5;font-size:12px;font-weight:700;}
+tbody td{padding:8px 6px;}
+.table-product-name,.selection-button{font-weight:650;line-height:1.5}
+.table-price-button{font-variant-numeric:tabular-nums;font-size:16px;font-weight:800}
+.table-image-button{border-radius:3px;max-width:50px;max-height:70px;transition:none}
+.table-image-button img{object-fit:contain}
+.selected-panel{border-radius:4px;border-top:3px solid var(--tck-gold);box-shadow:none;padding:16px;top:192px;max-height:calc(100vh - 204px);overflow:auto;}
+.selected-panel h2{font-size:12px;font-weight:700;letter-spacing:.035em;margin:0 0 12px}
+.selected-panel h3{font-size:16px}
+.selected-image{width:156px;height:218px;border:1px solid var(--tck-line);border-radius:4px}
+.selected-prices{gap:4px;margin-top:12px}
+.selected-prices button,.selected-copy{min-height:44px;border-radius:4px;}
+.selected-copy{margin-top:8px}
+.result-card{border-radius:4px;box-shadow:none;}
+.result-card.selected-row{outline:2px solid var(--tck-gold);outline-offset:-2px;}
+.current-price-panel{border-radius:4px;box-shadow:none}
+.oroshi-row{border-radius:4px;background:var(--tck-surface);border-color:var(--tck-line)}
+.oroshi-meta,.oroshi-note{color:var(--tck-muted)}
+.oroshi-name,.oroshi-price{color:var(--tck-text)}
+.oroshi-act button,.oroshi-act input{border-radius:4px;min-height:44px}
+.oroshi-head select{min-height:44px;border-radius:4px}
+.oroshi-act button{background:var(--tck-button);color:var(--tck-on-button);}
+:where(button,input,select,a,summary):focus-visible{outline:2px solid var(--counter-ring);outline-offset:3px;}
+@media(max-width:1100px){
+  .workbench{grid-template-columns:minmax(0,1fr)}
+  .selected-panel[data-selected="true"]{position:relative;top:auto;max-height:none;border-top-width:2px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px 12px;grid-row:1}
+  .selected-image{width:92px;height:128px;grid-column:1;grid-row:2/6;margin:0}
+  .selected-panel h2{grid-column:1/-1;margin:0}
+  .selected-panel h3,.selected-panel .selected-meta,.selected-panel .badge,.selected-panel .selected-note{grid-column:2;margin:0}
+  .selected-panel .selected-prices,.selected-panel .selected-copy{grid-column:1/-1;margin:0}
+  .selected-prices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .selected-prices .selected-a{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .header-inner{padding:8px 12px;gap:8px}
+  .brand .tck-logo{width:120px}
+  .brand h1{font-size:12px;padding-left:8px}
+  .header-actions{width:100%;gap:8px;flex-wrap:wrap}
+  .header-actions .freshness-card{max-width:none;flex:1;min-width:0}
+  .search-shell{position:relative;}
+  .search-inner{padding:8px 12px 4px;}
+  .search-row{grid-template-columns:minmax(0,1fr) auto;}
+  .search-submit{display:block;padding-inline:12px;}
+  .tab-row{padding-inline:12px}
+  .tab-button{min-height:48px;padding-inline:12px}
+  .page-main{padding:8px 12px 24px;}
+  .filter-chip,.view-button,.density-button,#sortSelect{min-height:44px;}
+  .result-summary{gap:4px}
+  .summary-actions{flex-wrap:wrap;gap:6px;flex-direction:row;align-items:center}
+  .view-switch{width:auto;flex:1;}
+  .sort-control{width:100%;}
+  .selection-button,.price-copy,.table-price-button,.favorite-button{min-height:44px}
+  .product-image-button{border-radius:4px}
+  .selected-panel[data-selected="true"]{padding:12px;}
+  .selected-prices{grid-template-columns:1fr 1fr}
+  .oroshi-row{grid-template-columns:56px minmax(0,1fr);gap:8px}
+  .oroshi-act{grid-column:2;flex-wrap:wrap}
+  .oroshi-head select{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Review follow-up: remove visual bulk; give state-price copy buttons room. */
+.header-inner{padding-block:8px}
+.brand .tck-logo{width:140px}
+.freshness-card{padding:5px 8px}
+.initial-fold>summary{padding-block:4px}
+#statusBlock .filter-row{display:flex;flex-wrap:wrap;gap:6px}
+#statusBlock .filter-chip{min-height:36px;min-width:auto;box-shadow:none}
+.selected-prices button:not(.selected-a){font-size:13px;line-height:1.45;padding:6px 4px}
+.selected-panel .badge{max-width:max-content}
+@media(min-width:1101px){
+  .selected-panel{top:192px}
+  .selected-image{width:136px;height:190px}
+}
+@media(max-width:760px){
+  .brand .tck-logo{width:108px}
+  .header-actions .freshness-card{min-height:44px;padding:4px 6px}
+  .freshness-note{font-size:10px}
+  .freshness-time{font-size:13px}
+  .header-actions .freshness-label{font-size:10px}
+  .staff-hours{font-size:11px;line-height:1.4}
+  #statusBlock{display:block;padding:6px 8px}
+  #statusBlock .filter-label{font-size:11px;margin:0 0 4px}
+  #statusBlock .filter-row{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:2px;gap:4px}
+  #statusBlock .filter-chip{flex:none;min-height:44px;white-space:nowrap;padding:6px 10px}
+  .initial-fold>summary{padding:4px 8px}
+  .summary-actions .sort-control{min-height:44px}
+  .selected-panel[data-selected=true]{grid-template-columns:92px minmax(0,1fr);gap:4px 12px}
+}
+#statusBlock .filter-row{flex-direction:row;}
+#statusBlock .filter-chip{width:auto;flex:none;min-width:80px}
+@media(max-width:760px){#statusBlock .filter-chip{min-width:70px}}
