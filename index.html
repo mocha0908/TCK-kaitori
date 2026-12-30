@@ -2583,8 +2583,10 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
     const FEED_CATS=["psa","box","sotai","oldraw","carddass"];
     const NEW_RAW_CATS=new Set(["oldraw","carddass"]);
     const isRawCategory=type=>type==="sotai"||NEW_RAW_CATS.has(type);
-    async function staffFetchJson(url){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(url,{cache:"no-store",signal:controller.signal});if(!response.ok)throw Error("HTTP "+response.status);return {data:await response.json(),response};}finally{clearTimeout(timer);}}
-    async function staffFetchCategory(m,cat){const meta=m.categories[cat];if(!meta?.count)return [];const key=cat+":"+meta.version;if(state.feedCache.has(key))return state.feedCache.get(key);if(state.pending.has(key))return state.pending.get(key);const p=(async()=>{const {data}=await staffFetchJson(CONFIG.feedBase+meta.path+"?v="+encodeURIComponent(meta.version));if(data.version!==meta.version||!Array.isArray(data.items)||data.items.length!==meta.count)throw Error("分割データのバージョン不一致");state.feedCache.set(key,data.items);return data.items;})();state.pending.set(key,p);try{return await p;}finally{state.pending.delete(key);}}
+    async function staffFetchJson(url,timeout=20000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const response=await fetch(url,{cache:"no-store",signal:controller.signal});if(!response.ok)throw Error("HTTP "+response.status);return {data:await response.json(),response};}finally{clearTimeout(timer);}}
+    const STAFF_RAW_BASE="https://raw.githubusercontent.com/mocha0908/TCK-kaitori/main/feeds/staff/";
+    async function staffFetchPublished(path,valid){for(const base of [STAFF_RAW_BASE,CONFIG.feedBase]){try{const r=await staffFetchJson(base+path+(path.includes("?")?"&":"?")+"t="+Date.now(),6500);if(valid(r.data))return r}catch{}}throw Error("最新の分割データを確認できません");}
+    async function staffFetchCategory(m,cat){const meta=m.categories[cat];if(!meta?.count)return [];const key=cat+":"+meta.version;if(state.feedCache.has(key))return state.feedCache.get(key);if(state.pending.has(key))return state.pending.get(key);const p=(async()=>{if(meta.path!==cat+".json")throw Error("分割データのパス不正");const {data}=await staffFetchPublished(meta.path+"?v="+encodeURIComponent(meta.version),x=>x.version===meta.version&&Array.isArray(x.items)&&x.items.length===meta.count);if(data.version!==meta.version||!Array.isArray(data.items)||data.items.length!==meta.count)throw Error("分割データのバージョン不一致");state.feedCache.set(key,data.items);return data.items;})();state.pending.set(key,p);try{return await p;}finally{state.pending.delete(key);}}
     function staffHydrateCategory(cat,rows){database[cat]=rows.map((item,i)=>formatItem(item,cat,cat==="psa"?"PSA10":cat==="box"?"BOX":"",i));state.loaded.add(cat);}
     function staffRebuild(){database.all=FEED_CATS.flatMap(k=>database[k]);const counts=new Map();for(const x of database.all){const k=x.type+'|'+normalizeText(x.name);counts.set(k,(counts.get(k)||0)+1);}for(const x of database.all)x.sameName=counts.get(x.type+'|'+normalizeText(x.name))||1;migrateFavorites();}
     function staffPruneCache(){if(state.feedManifest){const keep=new Set(FEED_CATS.map(k=>k+":"+state.feedManifest.categories[k]?.version));for(const key of state.feedCache.keys())if(!keep.has(key))state.feedCache.delete(key);}}
@@ -2610,7 +2612,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       const timeoutId = window.setTimeout(() => controller.abort(), CONFIG.fetchTimeoutMs);
 
       try {
-        const {data:payload,response}=await staffFetchJson(CONFIG.feedBase+"manifest.json?v="+Date.now());
+        const {data:payload,response}=await staffFetchPublished("manifest.json",x=>x.schema===2&&x.categories&&Number.isFinite(Date.parse(x.updatedAt))&&(!state.feedManifest?.updatedAt||Date.parse(x.updatedAt)>=Date.parse(state.feedManifest.updatedAt)));
         if(payload.schema!==2||!payload.categories)throw Error("データ形式が正しくありません");
         const updateInfo = extractUpdatedAt(payload, response);
         // 同じバージョンなら検索結果・表示位置を維持する。
@@ -3036,7 +3038,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       const need=query||state.batchIds?FEED_CATS:state.currentTab==="fav"?staffFavoriteCats():[state.currentTab];
       if(need.some(k=>!state.loaded.has(k))){elements.resultArea.classList.add("loading-filters");elements.resultArea.setAttribute("aria-busy","true");elements.hitCount.textContent="検索中";}
       try{await staffEnsure(need);}catch(e){if(revision===state.filterVersion){elements.resultArea.classList.remove("loading-filters");elements.resultArea.removeAttribute("aria-busy");elements.hitCount.textContent="取得失敗";showToast("データの取得に失敗しました。再度お試しください");}return;}
-      if(revision!==state.filterVersion)return;elements.resultArea.classList.remove("loading-filters");elements.resultArea.removeAttribute("aria-busy");
+      if(revision!==state.filterVersion)return;campaignApplyState();elements.resultArea.classList.remove("loading-filters");elements.resultArea.removeAttribute("aria-busy");
       const previousQuery=state.query;
       state.query = state.batchIds?"一括ID検索":query;
       if(query&&previousQuery!==query&&!state.batchIds){state.sortMode="relevance";elements.sortSelect.value="relevance";}
@@ -3223,6 +3225,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       else {const rows=[...campaignCount.items.values()];label.textContent="限定募集（12/30–31）｜累計 "+rows.reduce((n,x)=>n+x.count,0)+" / "+rows.reduce((n,x)=>n+x.limit,0)+" 枚｜残り "+rows.reduce((n,x)=>n+x.remaining,0)+"枚";}
       n.querySelector("button").disabled=campaignCount.loading;
     }
+    function campaignApplyState(){let changed=false;for(const item of database.psa||[]){if(item._campaignBaseClosed===undefined)item._campaignBaseClosed=!!item.is_closed;const row=campaignCount.items.get(item.id),closed=item._campaignBaseClosed||!!(campaignPeriod()&&campaignCount.active&&row?.remaining===0);if(item.is_closed!==closed){item.is_closed=closed;changed=true}}return changed}
     function campaignRefreshControls(id){
       campaignStatus();
       document.querySelectorAll("[data-campaign-id]").forEach(el=>{
@@ -3242,7 +3245,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
         if(typeof r?.active!=="boolean"||r.day!==campaignDate()||!Array.isArray(r.items)||!r.items.every(campaignValid)||new Set(r.items.map(x=>x.id)).size!==r.items.length||(!r.active&&r.items.length))throw Error("枚数データ形式が不正");
         campaignCount.items=new Map(r.items.map(x=>[x.id,x]));campaignCount.active=r.active;campaignCount.live=true;
       }catch(e){if(seq===campaignCount.seq)campaignCount.live=false;}
-      finally{campaignCount.last=Date.now();campaignCount.loading=false;campaignRefreshControls();}
+      finally{campaignCount.last=Date.now();campaignCount.loading=false;const changed=campaignApplyState();campaignRefreshControls();if(changed&&state.feedManifest&&!document.activeElement?.matches("[data-campaign-id] input"))applyFilters(true);}
     }
     function campaignPanel(item){
       const n=document.createElement("div");n.className="campaign-count";n.dataset.campaignId=item.id;n._campaignItem=item;campaignFill(n,item);return n;
@@ -3256,13 +3259,13 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       const make=(tag,t,cls)=>{const e=document.createElement(tag);if(t)e.textContent=t;if(cls)e.className=cls;return e;};
       const pending=campaignPending(item.id);
       const draft=campaignCount.drafts.get(item.id);
-      const disabled=!campaignCount.live||!campaignCount.active||item.is_closed||item.is_ask||campaignCount.busy.has(item.id);
+      const restricted=item.is_closed||item.is_ask;const disabled=!campaignCount.live||!campaignCount.active||(restricted&&!pending&&row.count===0)||campaignCount.busy.has(item.id);
       const info=make("div","募集総数 "+row.limit+"枚 ／ 買取済 "+row.count+"枚 ／ "+(item.is_closed?"未消化 ":"残り ")+row.remaining+"枚","campaign-figures");
       if(!campaignCount.live)info.textContent+="（前回値・未確認）";
       if(row.remaining===0)info.classList.add("campaign-full");
       n.append(info);
       const group=make("div","","campaign-controls");
-      const input=make("input");input.type="number";input.inputMode="numeric";input.min="0";input.max=String(row.limit);input.step="1";input.setAttribute("aria-label",[item.name,item.code,item.id,"買取済み累計枚数"].filter(Boolean).join(" "));input.value=String(pending?.count??(draft?.revision===row.revision?draft.count:row.count));input.disabled=disabled||!!pending;
+      const input=make("input");input.type="number";input.inputMode="numeric";input.min="0";input.max=String(restricted?row.count:row.limit);input.step="1";input.setAttribute("aria-label",[item.name,item.code,item.id,"買取済み累計枚数"].filter(Boolean).join(" "));input.value=String(pending?.count??(draft?.revision===row.revision?draft.count:row.count));input.disabled=disabled||!!pending;
       const button=make("button",pending?"結果確認・再試行":"累計を保存");button.type="button";button.disabled=disabled;button.setAttribute("aria-label",[item.name,item.code,item.id,button.textContent].filter(Boolean).join(" "));
       const apply=()=>campaignSave(item,input.value);
       button.addEventListener("click",apply);
@@ -3271,12 +3274,12 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       group.append(input,button);n.append(group);
       if(pending)n.append(make("small","保存結果未確認。同じ操作で再確認します。","campaign-note"));
       else if(disabled)n.append(make("small",!campaignCount.live?"接続確認後に入力できます":item.is_closed||item.is_ask?"現在入力できません":campaignCount.busy.has(item.id)?"保存中…":"受付期間外","campaign-note"));
-      else n.append(make("small","買取済み累計を入力（訂正可）","campaign-note"));
+      else n.append(make("small",restricted?"受付終了中は減数訂正のみ":"買取済み累計を入力（訂正可）","campaign-note"));
       campaignSyncExistingLimit(n,item,row);
     }
     function campaignSyncExistingLimit(panel,item,row){
       const parent=panel.closest("article.result-card,tr,#selectedPanel");if(!parent)return;
-      const note=item.is_closed?"受付上限 0枚":campaignCount.live?"募集残り "+row.remaining+"枚":"募集残数未確認";
+      const note=row.remaining===0?"受付終了（上限到達）":item.is_closed?"受付終了":campaignCount.live?"募集残り "+row.remaining+"枚":"募集残数未確認";
       const badge=parent.querySelector(".badge.need");if(badge)badge.textContent=note;
       for(const line of parent.querySelectorAll("[data-campaign-limit-ref]")){
         const old=line.dataset.campaignLimitRef;
@@ -3285,11 +3288,11 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
     }
     async function campaignSave(item,value){
       const row=campaignCount.items.get(item.id),id=item.id;
-      if(!campaignPeriod()||!campaignCount.live||!campaignCount.active||!row||item.is_closed||item.is_ask||campaignCount.busy.has(id))return;
+      if(!campaignPeriod()||!campaignCount.live||!campaignCount.active||!row||campaignCount.busy.has(id))return;
       let payload=campaignPending(id);
       if(!payload){
         if(!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value))||Number(value)<0||Number(value)>row.limit){showToast("0〜"+row.limit+"枚の整数を入力してください");return;}
-        if(Number(value)===row.count){showToast("変更はありません");return;}
+        if(Number(value)===row.count){showToast("変更はありません");return;}if((item.is_closed||item.is_ask)&&Number(value)>row.count){showToast("受付終了中は減数訂正のみできます");return;}
         payload={id,count:Number(value),revision:row.revision,key:crypto.randomUUID()};
         try{sessionStorage.setItem(campaignKey(id),JSON.stringify(payload));}catch{showToast("操作を保存できないため、入力を停止しました");return;}
       }
@@ -3307,7 +3310,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
         }else{showToast("保存結果未確認。同じ「結果確認・再試行」で確認してください。");}
         campaignCount.live=false;
       }finally{
-        campaignCount.busy.delete(id);campaignRefreshControls(id);
+        campaignCount.busy.delete(id);const changed=campaignApplyState();campaignRefreshControls(id);if(changed&&state.feedManifest)applyFilters(true);
         if(campaignCount.loading){setTimeout(()=>campaignLoad(true),350);}else campaignLoad(true);
       }
     }
