@@ -1989,7 +1989,50 @@
     .calc-price{font:800 15px Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
     .calc-rate{font-size:11px;color:var(--tck-muted)}
     @media (max-width:520px){.calc-grid{grid-template-columns:3.4em repeat(4,minmax(0,1fr));gap:3px}.calc-cell{padding:6px 4px}.calc-price{font-size:13px}.calc-open .calc-open-label{display:none}}
-  </style>
+    .campaign-status{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 10px;margin:5px 0;border:1px solid currentColor;border-radius:6px;font-size:12px}.campaign-status[hidden],.campaign-count[hidden]{display:none!important}.campaign-status button,.campaign-controls button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:5px;min-height:32px;padding:3px 8px;cursor:pointer;white-space:nowrap}.campaign-controls button:disabled,.campaign-status button:disabled{opacity:.5;cursor:not-allowed}.campaign-count{margin-top:5px;padding:5px 6px;border:1px solid currentColor;border-radius:5px;font-size:11px;line-height:1.4;max-width:100%;box-sizing:border-box}.campaign-figures{font-weight:700;line-height:1.5}.campaign-full{color:#c0392b}.campaign-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:3px}.campaign-controls input{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:5px;width:54px;min-height:32px;padding:2px 4px;box-sizing:border-box}.campaign-note{display:block;opacity:.8;margin-top:2px}.table-product .campaign-count{max-width:230px}.result-card .campaign-controls input,.result-card .campaign-controls button{min-height:44px}@media(max-width:560px){.campaign-count{font-size:11px}.campaign-controls{gap:4px}.campaign-controls button{font-size:11px;padding:3px 5px}.campaign-controls input{width:52px}.campaign-status button{min-height:44px}}
+  
+/* KINGDOM COUNTER · 卸受付台帳 — scoped to current wholesale desk only */
+body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!important}
+#oroshiPanel{--desk-ink:var(--tck-text,#17191e);--desk-muted:var(--tck-muted,#58616d);--desk-bg:var(--tck-bg,#f5f4f0);--desk-card:var(--tck-surface,#fff);--desk-line:var(--tck-border,#d9dce0);--desk-accent:#136c58;padding:8px 0 20px;color:var(--desk-ink)}
+#oroshiPanel .oroshi-head{margin:4px 0 8px;gap:8px 12px}
+#oroshiPanel .oroshi-head label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
+#oroshiPanel .oroshi-head select,#oroshiPanel .oroshi-head button{min-height:44px}
+#oroshiPanel .oroshi-note{font-size:12px;margin:4px 0 8px;color:var(--desk-muted)}
+#oroshiPanel #priorRaw{margin:8px 0}
+#oroshiPanel #oroshiList{border:1px solid var(--desk-line);border-radius:10px;overflow:hidden;gap:0;background:var(--desk-card)}
+#oroshiPanel #oroshiList .desk-head,#oroshiPanel #oroshiList .oroshi-row{display:grid;grid-template-columns:48px minmax(160px,1.5fr) minmax(104px,.8fr) minmax(125px,1.1fr) minmax(74px,.45fr) minmax(252px,1.4fr);column-gap:8px;align-items:center;padding:6px 8px;min-width:0}
+#oroshiPanel #oroshiList .desk-head{color:var(--desk-muted);font-size:11px;font-weight:700;background:var(--desk-bg);border-bottom:1px solid var(--desk-line)}
+#oroshiPanel #oroshiList .oroshi-row{border:0;border-bottom:1px solid var(--desk-line);border-radius:0;background:var(--desk-card);min-height:72px}
+#oroshiPanel #oroshiList .oroshi-row:last-child{border-bottom:0}
+#oroshiPanel #oroshiList .oroshi-row:focus-within{outline:2px solid var(--desk-accent);outline-offset:-2px}
+#oroshiPanel #oroshiList .oroshi-row img,#oroshiPanel #oroshiList .desk-no-image{width:44px;height:58px;object-fit:contain;border-radius:4px;background:var(--desk-bg)}
+#oroshiPanel #oroshiList .desk-no-image{display:grid;place-items:center;font-size:9px;color:var(--desk-muted);text-align:center;line-height:1.2;word-break:break-all}
+#oroshiPanel #oroshiList .oroshi-product,#oroshiPanel #oroshiList .oroshi-route,#oroshiPanel #oroshiList .oroshi-priceblock{min-width:0}
+#oroshiPanel #oroshiList .oroshi-name{font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#oroshiPanel #oroshiList .oroshi-meta,#oroshiPanel #oroshiList .desk-price-sub{font-size:11px;color:var(--desk-muted);margin-top:3px;line-height:1.35;overflow-wrap:anywhere}
+#oroshiPanel #oroshiList .oroshi-route strong{font-size:12px}
+#oroshiPanel #oroshiList .oroshi-route select{width:100%;max-width:100%;min-height:40px;font-size:12px;overflow:hidden}
+#oroshiPanel #oroshiList .oroshi-price{font-size:15px;line-height:1.2;margin:0;font-weight:700;color:var(--desk-ink);font-variant-numeric:tabular-nums}
+#oroshiPanel #oroshiList .oroshi-need{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:5px 6px;border-radius:5px;font-size:12px;white-space:nowrap;min-height:27px;line-height:1.15}
+#oroshiPanel #oroshiList .oroshi-act{display:grid;grid-template-columns:minmax(76px,1fr) minmax(55px,.7fr) minmax(80px,1fr);gap:5px;align-items:end;min-width:0}
+#oroshiPanel #oroshiList .oroshi-act label{min-width:0;font-size:10px;font-weight:700;color:var(--desk-muted);line-height:1.25}
+#oroshiPanel #oroshiList .oroshi-act input{margin-top:3px;width:100%;min-height:44px;box-sizing:border-box;padding:0 6px;font-size:14px;border-radius:5px;font-variant-numeric:tabular-nums}
+#oroshiPanel #oroshiList .oroshi-act input[readonly]{background:var(--desk-bg);border-style:dashed;color:var(--desk-ink)}
+#oroshiPanel #oroshiList .oroshi-act button{min-height:44px;padding:0 7px;font-size:13px;border-radius:5px;white-space:nowrap}
+#oroshiPanel #oroshiList .desk-total{grid-column:1/-1;text-align:right;font-size:11px;color:var(--desk-muted);min-height:12px;line-height:1.1}
+#oroshiPanel #oroshiList .desk-total[data-invalid=true]{color:#a32222}
+#oroshiPanel #oroshiList .oroshi-note,#oroshiPanel #oroshiList .oroshi-empty{padding:8px 12px}
+@media(max-width:920px){#oroshiPanel #oroshiList .desk-head{display:none}
+ #oroshiPanel #oroshiList .oroshi-row{grid-template-columns:40px minmax(0,1fr) 76px;grid-template-areas:"img product remain" "route route price" "act act act";gap:6px 8px;padding:8px;min-height:0}
+ #oroshiPanel #oroshiList .oroshi-row>img,#oroshiPanel #oroshiList .oroshi-row>.desk-no-image{grid-area:img;width:40px;height:52px}
+ #oroshiPanel #oroshiList .oroshi-product{grid-area:product}#oroshiPanel #oroshiList .oroshi-route{grid-area:route}#oroshiPanel #oroshiList .oroshi-priceblock{grid-area:price}#oroshiPanel #oroshiList .oroshi-need{grid-area:remain}
+ #oroshiPanel #oroshiList .oroshi-act{grid-area:act;grid-template-columns:minmax(74px,1fr) minmax(62px,.8fr) minmax(80px,1fr)}
+ #oroshiPanel #oroshiList .oroshi-route select{min-height:44px}#oroshiPanel .oroshi-head select{max-width:140px}
+ #oroshiPanel #oroshiList .oroshi-price{font-size:13px}#oroshiPanel #oroshiList .desk-price-sub{font-size:10px}
+ #oroshiPanel #oroshiList .oroshi-name{font-size:13px}#oroshiPanel #oroshiList .oroshi-meta{font-size:10px}
+}
+
+</style>
   <link rel="stylesheet" href="./assets/counter.css?v=20261230-mobile2">
 </head>
 <body>
@@ -2057,6 +2100,7 @@
       </form>
       <div class="history-row" id="historyRow" aria-label="検索履歴"></div>
       <div class="staff-hours" id="staffHours"></div>
+      <div id="campaignStatus" class="campaign-status" hidden role="status"><span>限定募集枚数を確認中…</span><button type="button">枚数更新</button></div>
       <p class="keyboard-hint">↑↓ 商品選択 ／ Enter 状態Aコピー ／ 1〜5 状態別コピー（選択中のみ）</p>
     </div>
     <details class="batch-panel" id="batchPanel"><summary>一括マスタID検索（改行・空白・カンマ区切り）</summary><textarea id="batchIds" placeholder="例：206617&#10;17903&#10;235718"></textarea><div class="batch-actions"><button id="batchSearch" type="button">一括検索</button><button id="batchClear" type="button">解除</button></div></details>
@@ -2316,9 +2360,13 @@
       renderInitialBar();
       renderTabs();
       loadAllData({ manual: false });
+      document.querySelector("#campaignStatus button").addEventListener("click",()=>campaignLoad(true));
+      campaignLoad(true);
+      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")campaignLoad();});
 
       window.setInterval(() => {
         renderStaffHours(state.feedManifest?.store);
+        if(document.visibilityState==="visible")campaignLoad();
         renderFreshness();
         if (isStaffAutoUpdateTime()) loadAllData({ silent: true });
       }, CONFIG.refreshIntervalMs);
@@ -2350,7 +2398,7 @@
         const query = elements.keyword.value.trim();
         state.batchIds=null;
         if (query) saveHistory(query);
-        applyFilters();
+        if(oroshi.open)renderOroshi();else applyFilters();
         elements.keyword.focus();
       });
 
@@ -2359,19 +2407,19 @@
         state.initialKey="ALL";
         elements.clearButton.classList.toggle("visible", Boolean(elements.keyword.value));
         window.clearTimeout(inputTimer);
-        inputTimer = window.setTimeout(applyFilters, 220);
-        if (oroshi.open) renderOroshi();
+        inputTimer = window.setTimeout(()=>{if(oroshi.open)renderOroshi();else applyFilters()},oroshi.open?120:220);
       });
 
       elements.clearButton.addEventListener("click", () => {
         state.batchIds=null;
         elements.keyword.value = "";
         elements.clearButton.classList.remove("visible");
-        applyFilters();
+        if(oroshi.open)renderOroshi();else applyFilters();
         elements.keyword.focus();
       });
 
       elements.refreshButton.addEventListener("click", () => {
+         campaignLoad(true);
         loadAllData({ manual: true });
       });
 
@@ -3145,9 +3193,130 @@
       return map[code] || "記録できませんでした。通信状況を確認して、もう一度お試しください。";
     }
 
+    
+    // Daily campaign counts only: independent of the wholesale desk and price feed.
+    const campaignCount={live:false,active:false,items:new Map(),drafts:new Map(),busy:new Set(),loading:false,seq:0,last:0};
+    const campaignMessage={
+      COUNT_INVALID:"入力内容が不正です",COUNT_CONFLICT:"他の端末で更新されました。最新枚数を確認してください。",
+      COUNT_LIMIT:"募集上限を超えています",COUNT_CLOSED:"受付終了",COUNT_EXPIRED:"期間終了",
+      COUNT_BUSY:"処理中です。少し待って再確認してください。",COUNT_RATE_LIMIT:"混雑中です。少し待って再確認してください。",
+      COUNT_NO_CHANGE:"変更はありません",COUNT_UNAVAILABLE:"枚数管理に接続できません",
+      COUNT_SOURCE_UNAVAILABLE:"枚数管理元に接続できません",COUNT_STORAGE_UNAVAILABLE:"保存先に接続できません",COUNT_READBACK:"保存結果が未確認です"
+    };
+    const campaignDate=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const campaignPeriod=()=>["2026-12-30","2026-12-31"].includes(campaignDate());
+    const campaignValid=v=>v&&typeof v.id==="string"&&/^\d+$/.test(v.id)&&[v.limit,v.count,v.remaining,v.revision].every(Number.isSafeInteger)&&v.limit>=0&&v.count>=0&&v.count<=v.limit&&v.remaining===v.limit-v.count&&v.revision>=0;
+    const campaignKey=id=>"tck-campaign-20261230:"+id;
+    function campaignPending(id){try{const j=JSON.parse(sessionStorage.getItem(campaignKey(id))||"null");if(j&&j.id===id&&typeof j.key==="string"&&Number.isSafeInteger(j.count)&&Number.isSafeInteger(j.revision))return j;}catch{}return null;}
+    async function campaignRpc(action,args){
+      const response=await fetch(OROSHI_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,args}),credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(30000)});
+      const data=await response.json();
+      if(!response.ok||!data?.ok){const e=new Error(campaignMessage[data?.error]||"通信・保存結果を確認できませんでした");e.code=data?.error;throw e;}
+      return data.result;
+    }
+    function campaignStatus(){
+      const n=document.getElementById("campaignStatus");if(!n)return;
+      n.hidden=!campaignPeriod()||oroshi.open;if(n.hidden)return;
+      const label=n.querySelector("span");
+      if(!campaignCount.live){label.textContent=campaignCount.loading?"限定募集枚数を確認中…":"限定募集枚数は未確認・入力停止中";}
+      else if(!campaignCount.active){label.textContent="限定募集の受付期間外";}
+      else {const rows=[...campaignCount.items.values()];label.textContent="限定募集（12/30–31）｜累計 "+rows.reduce((n,x)=>n+x.count,0)+" / "+rows.reduce((n,x)=>n+x.limit,0)+" 枚｜残り "+rows.reduce((n,x)=>n+x.remaining,0)+"枚";}
+      n.querySelector("button").disabled=campaignCount.loading;
+    }
+    function campaignRefreshControls(id){
+      campaignStatus();
+      document.querySelectorAll("[data-campaign-id]").forEach(el=>{
+        if(id&&el.dataset.campaignId!==id)return;
+        const active=document.activeElement;
+        if(active&&el.contains(active)&&active.tagName==="INPUT"&&campaignCount.live&&!campaignCount.busy.has(el.dataset.campaignId)){const item=el._campaignItem,v=campaignCount.items.get(item.id);if(v&&el.dataset.revision===String(v.revision))return;}
+        campaignFill(el,el._campaignItem);
+      });
+    }
+    async function campaignLoad(force=false){
+      if(!campaignPeriod()){campaignCount.active=false;campaignCount.live=false;campaignRefreshControls();return;}
+      if(campaignCount.loading||(!force&&Date.now()-campaignCount.last<45000))return;
+      const seq=++campaignCount.seq;campaignCount.loading=true;campaignStatus();
+      try{
+        const r=await campaignRpc("campaignCountList",[]);
+        if(seq!==campaignCount.seq)return;
+        if(typeof r?.active!=="boolean"||r.day!==campaignDate()||!Array.isArray(r.items)||!r.items.every(campaignValid)||new Set(r.items.map(x=>x.id)).size!==r.items.length||(!r.active&&r.items.length))throw Error("枚数データ形式が不正");
+        campaignCount.items=new Map(r.items.map(x=>[x.id,x]));campaignCount.active=r.active;campaignCount.live=true;
+      }catch(e){if(seq===campaignCount.seq)campaignCount.live=false;}
+      finally{campaignCount.last=Date.now();campaignCount.loading=false;campaignRefreshControls();}
+    }
+    function campaignPanel(item){
+      const n=document.createElement("div");n.className="campaign-count";n.dataset.campaignId=item.id;n._campaignItem=item;campaignFill(n,item);return n;
+    }
+    function campaignFill(n,item){
+      n.replaceChildren();
+      const row=campaignCount.items.get(item.id);
+      n.hidden=!campaignPeriod()||!row;
+      if(n.hidden)return;
+      n.dataset.revision=String(row.revision);
+      const make=(tag,t,cls)=>{const e=document.createElement(tag);if(t)e.textContent=t;if(cls)e.className=cls;return e;};
+      const pending=campaignPending(item.id);
+      const draft=campaignCount.drafts.get(item.id);
+      const disabled=!campaignCount.live||!campaignCount.active||item.is_closed||item.is_ask||campaignCount.busy.has(item.id);
+      const info=make("div","募集総数 "+row.limit+"枚 ／ 買取済 "+row.count+"枚 ／ "+(item.is_closed?"未消化 ":"残り ")+row.remaining+"枚","campaign-figures");
+      if(!campaignCount.live)info.textContent+="（前回値・未確認）";
+      if(row.remaining===0)info.classList.add("campaign-full");
+      n.append(info);
+      const group=make("div","","campaign-controls");
+      const input=make("input");input.type="number";input.inputMode="numeric";input.min="0";input.max=String(row.limit);input.step="1";input.setAttribute("aria-label",[item.name,item.code,item.id,"買取済み累計枚数"].filter(Boolean).join(" "));input.value=String(pending?.count??(draft?.revision===row.revision?draft.count:row.count));input.disabled=disabled||!!pending;
+      const button=make("button",pending?"結果確認・再試行":"累計を保存");button.type="button";button.disabled=disabled;button.setAttribute("aria-label",[item.name,item.code,item.id,button.textContent].filter(Boolean).join(" "));
+      const apply=()=>campaignSave(item,input.value);
+      button.addEventListener("click",apply);
+      input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!button.disabled)apply();}});
+      input.addEventListener("input",()=>campaignCount.drafts.set(item.id,{revision:row.revision,count:input.value}));
+      group.append(input,button);n.append(group);
+      if(pending)n.append(make("small","保存結果未確認。同じ操作で再確認します。","campaign-note"));
+      else if(disabled)n.append(make("small",!campaignCount.live?"接続確認後に入力できます":item.is_closed||item.is_ask?"現在入力できません":campaignCount.busy.has(item.id)?"保存中…":"受付期間外","campaign-note"));
+      else n.append(make("small","買取済み累計を入力（訂正可）","campaign-note"));
+      campaignSyncExistingLimit(n,item,row);
+    }
+    function campaignSyncExistingLimit(panel,item,row){
+      const parent=panel.closest("article.result-card,tr,#selectedPanel");if(!parent)return;
+      const note=item.is_closed?"受付上限 0枚":campaignCount.live?"募集残り "+row.remaining+"枚":"募集残数未確認";
+      const badge=parent.querySelector(".badge.need");if(badge)badge.textContent=note;
+      for(const line of parent.querySelectorAll("[data-campaign-limit-ref]")){
+        const old=line.dataset.campaignLimitRef;
+        line.textContent=old.replace(/上限：[^／]+$/u,note);
+      }
+    }
+    async function campaignSave(item,value){
+      const row=campaignCount.items.get(item.id),id=item.id;
+      if(!campaignPeriod()||!campaignCount.live||!campaignCount.active||!row||item.is_closed||item.is_ask||campaignCount.busy.has(id))return;
+      let payload=campaignPending(id);
+      if(!payload){
+        if(!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value))||Number(value)<0||Number(value)>row.limit){showToast("0〜"+row.limit+"枚の整数を入力してください");return;}
+        if(Number(value)===row.count){showToast("変更はありません");return;}
+        payload={id,count:Number(value),revision:row.revision,key:crypto.randomUUID()};
+        try{sessionStorage.setItem(campaignKey(id),JSON.stringify(payload));}catch{showToast("操作を保存できないため、入力を停止しました");return;}
+      }
+      campaignCount.busy.add(id);campaignRefreshControls(id);
+      // Ignore any list request started before this write completes.
+      ++campaignCount.seq;
+      try{
+        const r=await campaignRpc("campaignCountSet",[payload]);
+        if(!campaignValid(r)||r.id!==id||r.receipt!==payload.key)throw Error("保存結果が未確認です");
+        campaignCount.items.set(id,r);sessionStorage.removeItem(campaignKey(id));campaignCount.drafts.delete(id);
+        showToast("保存済み：累計 "+r.count+"枚／残り "+r.remaining+"枚");
+      }catch(e){
+        if(["COUNT_INVALID","COUNT_CONFLICT","COUNT_LIMIT","COUNT_CLOSED","COUNT_EXPIRED","COUNT_NO_CHANGE"].includes(e.code)){
+          sessionStorage.removeItem(campaignKey(id));campaignCount.drafts.delete(id);showToast(campaignMessage[e.code]);
+        }else{showToast("保存結果未確認。同じ「結果確認・再試行」で確認してください。");}
+        campaignCount.live=false;
+      }finally{
+        campaignCount.busy.delete(id);campaignRefreshControls(id);
+        if(campaignCount.loading){setTimeout(()=>campaignLoad(true),350);}else campaignLoad(true);
+      }
+    }
+
     function setOroshiMode(on) {
       oroshi.open = on;
       document.body.classList.toggle("oroshi-mode", on);
+      campaignStatus();
+      if(on){deskState.oldPlaceholder=elements.keyword.placeholder;elements.keyword.placeholder="卸商品名・型番を検索";}else if(deskState.oldPlaceholder)elements.keyword.placeholder=deskState.oldPlaceholder;
       renderTabs();
       if (on) loadOroshi(false);
     }
@@ -3231,16 +3400,16 @@
 
     document.getElementById('priorRaw').ontoggle=e=>{if(e.target.open)loadPriorRaw(true)};
     document.getElementById('priorRawReload').onclick=()=>loadPriorRaw(true);
-    const deskState={rows:[],cat:'全部',dest:'*',at:0,loading:false,unavailable:false,busy:new Set(),pick:new Map()};
+    const deskState={rows:[],cat:'全部',dest:'*',at:0,loading:false,unavailable:false,busy:new Set(),pick:new Map(),drafts:new Map(),oldPlaceholder:''};
     async function loadOroshi(force){
       if(deskState.loading)return;
       if(!force&&Date.now()-deskState.at<20000){renderOroshi();return}
-      deskState.loading=true;
+      deskState.loading=true;document.getElementById('oroshiReload').disabled=true;document.getElementById('oroshiList').setAttribute('aria-busy','true');document.getElementById('deskMsg').textContent='依頼を確認しています…';
       try{
         const [r,raw]=await Promise.all([oroshiRpc('deskList',[]),fetch('./feeds/staff/sotai.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[])]);deskState.grades=Array.isArray(raw)?raw:(raw.items||[]);if(!Array.isArray(r?.items))throw Error('形式不正');
         deskState.rows=r.items;deskState.unavailable=!r.sheetAvailable;deskState.at=Date.now();renderOroshi();
       }catch(e){oroshi.loaded=false;deskState.at=0;deskState.rows=[];const l=document.querySelector('#oroshiList');l.textContent='取得できませんでした。「最新に更新」で再取得してください。';document.getElementById('oroshiCount').textContent='未確認'}
-      finally{deskState.loading=false}
+      finally{deskState.loading=false;document.getElementById('oroshiReload').disabled=false;document.getElementById('oroshiList').removeAttribute('aria-busy')}
     }
     function renderOroshi(){
       if(document.getElementById('priorRaw').open&&oroshi.loaded)renderPriorRaw();
@@ -3249,26 +3418,28 @@
       const option=(s,v)=>new Option(s,v);filter.replaceChildren(option('卸先すべて','*'),...[...labels].map(([d,label])=>option(label,d)));
       filter.value=labels.has(deskState.dest)?deskState.dest:'*';deskState.dest=filter.value;
       document.getElementById('deskMsg').textContent=deskState.unavailable?'共同取引の注文を取得できませんでした。素体など取得済みの依頼だけを表示しています。':'優先順位の高い卸先を最初に選びます。確保の送信中は同じ商品を元のスプレッドシートで編集しないでください。';
-      const q=(elements.keyword.value||'').normalize('NFKC').trim().toLowerCase(),map=new Map();
+      const tokens=(elements.keyword.value||'').normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean),map=new Map();
       for(const r of deskState.rows){if(deskState.cat!=='全部'&&r.category!==deskState.cat||deskState.dest!=='*'&&r.dest!==deskState.dest)continue;
-        if(q&&!(r.name+' '+r.number+' '+r.set+' '+r.category+' '+r.label).normalize('NFKC').toLowerCase().includes(q))continue;
+        if(!tokens.every(tok=>[r.name,r.number,r.set,r.category,r.label].join(' ').normalize('NFKC').toLowerCase().includes(tok)))continue;
         if(!map.has(r.sku))map.set(r.sku,[]);map.get(r.sku).push(r)}
       document.getElementById('oroshiCount').textContent=map.size+'商品';const list=document.getElementById('oroshiList');list.replaceChildren();
       {const pending=Object.keys(sessionStorage).filter(k=>k.startsWith('tck-staff-op:'));for(const k of pending){let job;try{job=JSON.parse(sessionStorage.getItem(k))}catch{continue}const msg=el('p','oroshi-note','結果確認待ち：'+job.qty+'点（¥'+job.unit+'） '),bu=el('button','','反映を確認');bu.onclick=async()=>{bu.disabled=true;try{const r=await oroshiRpc('deskStatus',[job]);if(r.status==='rejected'){sessionStorage.removeItem(k);showToast('記録されませんでした。最新の内容で入力してください');await loadOroshi(true)}else if(r.status==='applied'){sessionStorage.removeItem(k);showToast('元データへの確保を確認しました');await loadOroshi(true)}else{showToast(r.status==='review'?'記録に差異があります。再送せず受付番号 '+job.key+' を管理者にお知らせください':r.status==='pending'?'元シートの反映待ちです':'記録は見つかりません。同じ数量・単価で再送できます。')}}catch(e){if(e.definitive){sessionStorage.removeItem(k);showToast('反映されませんでした。最新の残りで新しく入力してください');await loadOroshi(true)}else showToast('まだ結果を確認できません')}finally{bu.disabled=false}};msg.append(bu);list.append(msg)}}
       if(!map.size){list.append(el('p','oroshi-empty','該当する依頼はありません。'));return}
+      {const head=el('div','desk-head');head.setAttribute('aria-hidden','true');['画像','商品・型番','卸先','提示・上限','残数','買取単価・確保数'].forEach(v=>head.append(el('span','',v)));list.append(head)}
       for(const [sku,rs] of map){
         rs.sort((a,b)=>a.rank-b.rank||a.label.localeCompare(b.label,'ja')||b.unit-a.unit);const offerId=s=>s.dest+':'+s.version;let o=rs.find(v=>offerId(v)===deskState.pick.get(sku))||rs[0];
         const row=el('div','oroshi-row'),img=el('img');img.loading='lazy';img.alt='';if(/^https:\/\//.test(o.image))img.src=o.image;
-        const info=el('div'), name=el('div','oroshi-name',o.name), meta=el('div','oroshi-meta',[o.category,o.number,o.set].filter(Boolean).join(' ／ '));
+        const info=el('div','oroshi-product'), name=el('div','oroshi-name',o.name), meta=el('div','oroshi-meta',[o.category,o.number,o.set].filter(Boolean).join(' ／ '));
         const select=el('select');select.setAttribute('aria-label','確保先 '+o.name);
         rs.forEach((s,i)=>select.add(option(s.label+(i===0&&rs.length>1?'（優先）':'')+'：¥'+Number(s.unit).toLocaleString('ja-JP')+'／'+(s.remain===null?'無制限':'残り'+s.remain),offerId(s))));
         select.value=offerId(o);select.onchange=()=>{deskState.pick.set(sku,select.value);renderOroshi()};
-        const price=el('div','oroshi-price','買取単価 ¥'+Number(o.unit).toLocaleString('ja-JP')+(o.cap!=null?' ／ 上限 ¥'+Number(o.cap).toLocaleString('ja-JP'):''));
-        if(o.source==='raw'&&o.number){const norm=v=>String(v||'').normalize('NFKC').trim().toLowerCase();const ms=(deskState.grades||[]).filter(x=>!x.is_closed&&!x.is_ask&&norm(x.name)===norm(o.name)&&norm(x.code||x.portal_product_code)===norm(o.number)&&(!x.set||!o.set||norm(x.set)===norm(o.set)));if(ms.length===1)price.textContent+=' ／ 店頭参考 A '+displayPrice(ms[0].price_a)+'・A- '+displayPrice(ms[0].price_a_minus);}
+        const price=el('div','oroshi-price','¥'+Number(o.unit).toLocaleString('ja-JP')),priceSub=el('div','desk-price-sub',o.cap!=null?'上限 ¥'+Number(o.cap).toLocaleString('ja-JP'):'提示単価');
+        if(o.source==='raw'&&o.number){const norm=v=>String(v||'').normalize('NFKC').trim().toLowerCase();const ms=(deskState.grades||[]).filter(x=>!x.is_closed&&!x.is_ask&&norm(x.name)===norm(o.name)&&norm(x.code||x.portal_product_code)===norm(o.number)&&(!x.set||!o.set||norm(x.set)===norm(o.set)));if(ms.length===1)priceSub.textContent+=' ／ 店頭 A '+displayPrice(ms[0].price_a)+'・A- '+displayPrice(ms[0].price_a_minus);}
         const unitName=o.category==='BOX'?'箱':'枚';const need=el('span','oroshi-need',o.remain===null?'無制限':'残り '+o.remain+unitName);
-        info.append(name,meta,select,price,need);
+        info.append(name,meta);const route=el('div','oroshi-route');if(rs.length>1)route.append(select);else route.append(el('strong','',o.label));const priceBlock=el('div','oroshi-priceblock');priceBlock.append(price,priceSub);
         const act=el('div','oroshi-act'),qty=el('input'),amount=el('input');qty.type=amount.type='number';qty.min='1';qty.max=String(Math.min(o.remain??100,100));qty.step=amount.step='1';qty.inputMode=amount.inputMode='numeric';qty.placeholder='数量';qty.setAttribute('aria-label','確保数量 '+o.name);
         amount.value=String(o.unit);amount.readOnly=o.source==='sheet';if(amount.readOnly)amount.title='共同取引はシートの本日買取単価を使用します';amount.min='1';amount.max=String(Math.min(o.unit,o.cap??o.unit));amount.setAttribute('aria-label','実際の買取単価 '+o.name);
+        const draftKey=sku+'|'+offerId(o),saved=deskState.drafts.get(draftKey);if(saved){qty.value=saved.qty;if(!amount.readOnly)amount.value=saved.amount}const keepDraft=()=>{deskState.drafts.set(draftKey,{qty:qty.value,amount:amount.value});};
         const button=el('button','','確保を記録');button.disabled=!o.writable||deskState.busy.has(sku);button.type='button';
         if(!o.writable)button.textContent='閲覧のみ';
         const submit=async()=>{
@@ -3283,11 +3454,11 @@
           try{sessionStorage.setItem(pendingKey,JSON.stringify(draft))}catch{showToast('二重登録を防ぐため、このブラウザでは記録できません');return}
           deskState.busy.add(sku);button.disabled=true;
           try{const ack=await oroshiRpc('deskRecord',[draft]);if(ack?.receipt!==draft.key||ack.qty!==draft.qty)throw Error('結果未確認');
-            if(ack.status==='rejected'){sessionStorage.removeItem(pendingKey);showToast('元シートの条件変更により記録できませんでした。最新の内容で入力してください');}else if(ack.status==='review'){showToast('書込み結果に差異があります。再送せず管理者に受付番号をお知らせください');}else if(ack.status==='pending'){showToast('受付しました。元シートへの反映待ちです');}else{sessionStorage.removeItem(pendingKey);showToast(o.label+'に'+draft.qty+unitName+'を記録しました');}}
+            if(ack.status==='rejected'){sessionStorage.removeItem(pendingKey);showToast('元シートの条件変更により記録できませんでした。最新の内容で入力してください');}else if(ack.status==='review'){showToast('書込み結果に差異があります。再送せず管理者に受付番号をお知らせください');}else if(ack.status==='pending'){showToast('受付しました。元シートへの反映待ちです');}else{sessionStorage.removeItem(pendingKey);deskState.drafts.delete(draftKey);showToast(o.label+'に'+draft.qty+unitName+'を記録しました');}}
           catch(e){if(e?.definitive)sessionStorage.removeItem(pendingKey);showToast(e?.message||'結果未確認です。同じ内容で再確認してください')}
           finally{deskState.busy.delete(sku);await loadOroshi(true)}
         };button.onclick=submit;qty.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}};
-        act.append(amount,qty,button);row.append(img,info,act);list.append(row);
+        const amountLabel=el('label','','単価（円）'),qtyLabel=el('label','',unitName==='箱'?'箱数':'枚数'),total=el('div','desk-total');amountLabel.append(amount);qtyLabel.append(qty);const updateTotal=()=>{const n=Number(qty.value),u=Number(amount.value),ok=Number.isSafeInteger(n)&&n>0&&n<=Number(qty.max)&&Number.isSafeInteger(u)&&u>=1&&u<=Number(amount.max);total.textContent=qty.value?(ok?'合計 ¥'+(n*u).toLocaleString('ja-JP'):'残数・単価上限を確認'):'';total.dataset.invalid=String(!!qty.value&&!ok);};qty.addEventListener('input',()=>{keepDraft();updateTotal()});amount.addEventListener('input',()=>{keepDraft();updateTotal()});updateTotal();act.append(amountLabel,qtyLabel,button,total);const picture=img.getAttribute('src')?img:el('div','desk-no-image','画像なし');row.append(picture,info,route,priceBlock,need,act);list.append(row);
       }
     }
     document.getElementById('oroshiReload').onclick=()=>loadOroshi(true);
@@ -3469,6 +3640,7 @@
       const fragment=document.createDocumentFragment();rows.forEach(item=>{const node=cardMode?createCard(item):createTableRow(item);node.dataset.selectKey=item.stableKey;node.addEventListener("click",e=>{if(!e.target.closest("button,a,summary,input"))selectProduct(item);});fragment.appendChild(node);});
       if(cardMode){elements.cardList.replaceChildren(fragment);elements.tableBody.replaceChildren();}else{elements.tableBody.replaceChildren(fragment);elements.cardList.replaceChildren();}
       const selected=rows.find(x=>x.stableKey===state.selectedKey);if(selected)selectProduct(selected);else{state.selectedKey=null;resetProductPanel();}
+       campaignRefreshControls();
 
       const hasMore = state.displayLimit < state.filteredRows.length;
       elements.loadMoreButton.hidden = !hasMore;
@@ -3517,6 +3689,7 @@ function vintageDisplayMeta(item){
       if(item.is_closed||item.is_ask){prices.append(make("span",item.is_closed?"受付終了":"ASK（店頭確認）","selected-note"));}
       else{if(item.portal_change&&!vals.slice(1).some(hasValue))p.append(make("div","状態別価格は要確認","selected-note"));vals.forEach((value,i)=>{if(i>0&&!hasValue(value))return;const b=createPriceButton(value,labels[i],i===0?"selected-a":"");b.textContent=labels[i]+"  "+displayPrice(value)+"  ["+(i+1)+"]";prices.append(b);});}
       p.append(prices);appendPriceComparison(p,item);
+       if(item.type==="psa"){const panel=campaignPanel(item);p.append(panel);const row=campaignCount.items.get(item.id);if(row)campaignSyncExistingLimit(panel,item,row);}
       const nameCopy=make("button","カード名だけコピー","selected-copy");nameCopy.type="button";nameCopy.addEventListener("click",()=>copyValue(item.name,"カード名"));p.append(nameCopy);
       const copy=make("button","商品名・ID・型番をコピー","selected-copy");copy.type="button";copy.addEventListener("click",()=>copyValue([item.name,item.id||"",item.code||""].join("\t"),"商品情報"));p.append(copy);
     }
@@ -3595,6 +3768,7 @@ function vintageDisplayMeta(item){
 
       const subPrices = createSubPrices(item);
       if (subPrices.childElementCount > 0) content.appendChild(subPrices);
+       if(item.type==="psa")content.append(campaignPanel(item));
 
       main.appendChild(content);
 
@@ -3659,6 +3833,7 @@ function vintageDisplayMeta(item){
       }
       }
       productCell.append(name, meta);
+       if(item.type==="psa")productCell.append(campaignPanel(item));
       if(item.sameName>1)productCell.appendChild(createBadge('同名 '+item.sameName+'件','warning'));
       if (canSearchRush(item)) {
         const actions = document.createElement("div");
@@ -3917,6 +4092,7 @@ function vintageDisplayMeta(item){
         if (reduce) parts.push("減額幅：" + (reduce === "定額設定" ? "定額適用" : reduce));
         if (limit) parts.push("上限：" + limit);
         text.textContent = parts.length ? parts.join(" ／ ") : "価格詳細なし";
+        if(item.type==="psa"&&limit)text.dataset.campaignLimitRef=text.textContent;
       }
 
       return text;
@@ -3958,6 +4134,7 @@ function vintageDisplayMeta(item){
         false
       );
       appendDetailLine(cell, "上限", item.price_limit, false);
+      if(item.type==="psa"&&hasValue(item.price_limit)&&cell.lastElementChild)cell.lastElementChild.dataset.campaignLimitRef=cell.lastElementChild.textContent;
     }
 
     function appendDetailLine(cell, label, value, isPrice, copyable = false) {
