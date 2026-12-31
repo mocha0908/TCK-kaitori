@@ -161,3 +161,117 @@ tbody td{padding:8px 6px;}
 .table-price-button,.price-copy,.selected-prices button{font-variant-numeric:tabular-nums;}
 .table-wrap{overscroll-behavior-x:contain;}
 @media(max-width:760px){.header-actions .freshness-card{min-width:0;flex:1 1 100%;}.header-actions .calc-open,.header-actions .staff-settings>summary{min-height:44px;}.staff-settings-content{right:0;max-width:calc(100vw - 24px);}.font-size-button{min-width:44px;}.campaign-status{flex-wrap:wrap;}.campaign-status button{flex:none;}.summary-actions .view-button,.summary-actions .density-button{min-height:44px;}.selected-panel[data-selected=true]{max-width:100%;}.selected-prices button{min-height:44px;white-space:normal;overflow-wrap:anywhere;}}
+
+/* KINGDOM COUNTER refresh — presentation only; preserves native lookup, card selection,
+   batch ID lookup, copy/calculator, per-category acceptance, campaign quantity, wholesale. */
+html:not([data-theme="dark"]){
+ --tck-bg:#f4f6f8;--tck-surface:#fff;--tck-text:#18283b;--tck-muted:#526579;
+ --tck-line:#cbd4de;--tck-button:#11253d;--tck-on-button:#fff;
+ --counter-ring:#245b9c;--counter-accent:#a91535;
+}
+html:not([data-theme="dark"]) .app-header{background:#fff;color:var(--tck-text);border-color:var(--tck-line);}
+html:not([data-theme="dark"]) .brand h1,html:not([data-theme="dark"]) .brand h1 span{color:var(--tck-text);border-color:var(--tck-line);}
+html:not([data-theme="dark"]) .staff-settings>summary,html:not([data-theme="dark"]) .calc-open{background:white;color:var(--tck-text);border-color:#aab9c7;}
+html:not([data-theme="dark"]) .tab-button.active{background:#fff1f3;color:#86102b;border-color:#a91535;}
+html:not([data-theme="dark"]) .tab-button.oroshi-tab.active{background:var(--tck-open-bg);color:var(--tck-open);border-color:var(--tck-open);}
+html:not([data-theme="dark"]) .table-price-button:not(:disabled),html:not([data-theme="dark"]) .selected-prices .selected-a{color:var(--counter-accent);}
+.header-inner{padding-block:4px;gap:12px;min-height:52px;}
+.brand .tck-logo{width:124px;}
+.brand h1{font-size:14px;line-height:1.25;}
+.brand h1 span{font-size:13px;}
+.freshness-card{padding:3px 6px;gap:6px;}
+.freshness-copy{line-height:1.25}
+.freshness-label,.freshness-note{line-height:1.2}
+.search-inner{padding-block:6px 2px;}
+.search-row{gap:6px;}
+.staff-hours,.keyboard-hint{margin:2px 0;line-height:1.25;}
+.batch-panel{padding:0 8px;margin-block:2px;}
+.batch-panel>summary{min-height:44px;white-space:normal;}
+.tab-row{gap:4px;padding-block:3px;}
+.tab-button{font-size:13px;min-height:44px;padding:6px 10px;border:1px solid var(--tck-line);border-bottom-width:3px;border-radius:6px;white-space:normal;line-height:1.2;}
+.tab-button.active{border:1px solid var(--tck-gold);border-bottom-width:3px;}
+.tab-button.oroshi-tab{border-left:1px solid var(--tck-line);}
+.page-main{padding-top:6px;}
+.toolbar{gap:4px;margin-bottom:6px;}
+.filter-block{padding:4px 8px;}
+#statusBlock .filter-label{margin:0 4px 0 0;font-size:12px;align-self:center;}
+#statusBlock .filter-row{gap:4px;}
+.result-summary{padding:4px 8px;}
+.table-wrap table{min-width:710px;}
+.table-wrap thead th{padding:6px;font-size:12px;}
+.table-wrap tbody td{padding:4px 6px;vertical-align:middle;}
+.table-image-button{width:40px;height:54px;max-width:40px;max-height:54px;padding:2px;}
+.table-product-name,.selection-button{line-height:1.35;}
+.table-price-button{font-size:17px;}
+.table-details{font-size:12px;line-height:1.3;}
+.table-detail-line{margin:1px 4px 1px 0;}
+.col-image{width:50px;}
+.col-price{width:116px;}
+.selected-panel{padding:12px;max-height:calc(100vh - 184px);}
+.oroshi-row{padding:8px;gap:8px;}
+.oroshi-act button,.oroshi-act input{min-height:44px;}
+@media(min-width:1101px){
+ .search-inner{display:grid;grid-template-columns:minmax(450px,1.4fr) minmax(0,1fr);gap:2px 12px;align-items:center;}
+ .search-row{grid-column:1;grid-row:1;}
+ .staff-hours{grid-column:2;grid-row:1;}
+ .keyboard-hint{grid-column:1;grid-row:2;}
+ .campaign-status{grid-column:2;grid-row:2;margin:0;padding:2px 6px;}
+ .history-row{grid-column:1/-1;}
+ .toolbar{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);}
+ .toolbar>.other-matches:not(:empty){grid-column:1/-1;}
+ .toolbar>.initial-fold{grid-column:1;grid-row:auto;}
+ .toolbar>#statusBlock{grid-column:1/-1;display:flex;align-items:center;}
+ .toolbar>#rarityBlock:not([hidden]){grid-column:1/-1;}
+ .toolbar>.result-summary{grid-column:2;}
+ .selected-panel{top:156px;}
+}
+@media(max-width:760px){
+ .header-inner{padding:4px 8px;gap:4px;}
+ .brand .tck-logo{width:99px;}
+ .brand h1{font-size:12px;}
+ .brand h1 span{font-size:12px;}
+ .header-actions{gap:4px;}
+ .header-actions .freshness-card{flex:1 1 125px;max-width:none;min-height:44px;}
+ .freshness-note{font-size:10px;}
+ .search-inner{padding:4px 8px;}
+ .tab-row{padding:4px 8px;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));}
+ .tab-row .tab-button{padding:4px;min-height:48px;font-size:12px;}
+ .tab-row .tab-count{margin-top:2px;}
+ .page-main{padding:4px 8px 18px;}
+ .batch-panel{margin:2px 8px;padding:0 6px;}
+ .initial-fold>summary{min-height:44px;}
+ .toolbar{gap:4px;margin-bottom:4px;}
+ #statusBlock{padding:3px 4px;}
+ #statusBlock .filter-chip{min-height:44px;min-width:66px;padding:4px 6px;}
+ .result-summary{padding:4px 6px;gap:4px;}
+ .summary-actions{gap:4px;}
+ .summary-actions .sort-control{width:auto;min-width:0;flex:1;}
+ .summary-actions select{max-width:100%;}
+ .selected-panel[data-selected=true]{padding:8px;}
+}
+@media(max-width:760px){
+ .summary-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;align-items:center;gap:4px;}
+ .summary-actions .view-switch{width:100%;min-width:0;}
+ .summary-actions .sort-control{grid-column:1/-1;width:100%;min-width:0;flex:none;display:flex;align-items:center;}
+ .summary-actions .sort-control select{flex:1;min-width:0;width:auto;max-width:100%;}
+}
+/* Keep status/limit badges inside their own table column; state-price copy controls remain separate. */
+.table-wrap tbody td:nth-child(3) .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.2;padding:3px 4px;}
+@media(min-width:1101px){
+ .col-status{width:96px;}
+ .table-wrap tbody td:nth-child(3){overflow:hidden;}
+ .col-details{width:240px;}
+ .table-details .table-detail-line{display:inline-flex;width:calc(50% - 4px);margin:1px 2px 1px 0;gap:2px;white-space:normal;overflow-wrap:anywhere;vertical-align:top;}
+ .table-details .table-detail-line strong{white-space:nowrap;}
+ .table-details .table-detail-copy{padding:1px 2px;font-size:12px;white-space:nowrap;}
+ .toolbar{grid-template-columns:minmax(0,180px) minmax(340px,1fr) minmax(450px,1.15fr);align-items:center;}
+ .toolbar>.initial-fold{grid-column:1;}
+ .toolbar>#statusBlock{grid-column:2;min-width:0;}
+ .toolbar>.result-summary{grid-column:3;min-width:0;}
+ .toolbar>.other-matches:not(:empty),.toolbar>#rarityBlock:not([hidden]){grid-column:1/-1;}
+ .toolbar>.other-matches:empty{display:none;}
+ .toolbar .filter-row{min-width:0;}
+ .filter-chip{min-width:0;}
+ .table-product .campaign-count{max-width:300px;padding:4px 5px;}
+ .table-product .campaign-controls{margin-top:2px;}
+}
