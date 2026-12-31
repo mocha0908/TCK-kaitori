@@ -147,3 +147,17 @@ tbody td{padding:8px 6px;}
   }
   .tab-row .tab-button:focus-visible { outline-offset:1px; }
 }
+
+
+/* 2026-12-31 — KINGDOM COUNTER: operator targets and focus. */
+#refreshButton{min-width:44px;min-height:44px;flex:none;}
+.campaign-status button{min-height:44px;min-width:72px;}
+.staff-settings>summary,.font-size-button{min-height:44px;}
+.staff-settings-content{max-width:calc(100vw - 24px);box-sizing:border-box;border-radius:6px;}
+.search-field input{min-height:44px;font-size:max(16px,1rem);}
+.batch-panel>summary,.initial-fold>summary{min-height:44px;display:list-item;align-content:center;}
+#statusBlock .filter-chip{min-height:44px;}
+.table-product-name,.selected-panel h3{overflow-wrap:anywhere;}
+.table-price-button,.price-copy,.selected-prices button{font-variant-numeric:tabular-nums;}
+.table-wrap{overscroll-behavior-x:contain;}
+@media(max-width:760px){.header-actions .freshness-card{min-width:0;flex:1 1 100%;}.header-actions .calc-open,.header-actions .staff-settings>summary{min-height:44px;}.staff-settings-content{right:0;max-width:calc(100vw - 24px);}.font-size-button{min-width:44px;}.campaign-status{flex-wrap:wrap;}.campaign-status button{flex:none;}.summary-actions .view-button,.summary-actions .density-button{min-height:44px;}.selected-panel[data-selected=true]{max-width:100%;}.selected-prices button{min-height:44px;white-space:normal;overflow-wrap:anywhere;}}
