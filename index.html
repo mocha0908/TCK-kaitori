@@ -3206,7 +3206,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       COUNT_SOURCE_UNAVAILABLE:"枚数管理元に接続できません",COUNT_STORAGE_UNAVAILABLE:"保存先に接続できません",COUNT_READBACK:"保存結果が未確認です"
     };
     const campaignDate=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-    const campaignPeriod=()=>["2026-12-30","2026-12-31"].includes(campaignDate());
+    const campaignPeriod=()=>["2026-12-30","2026-12-31","2027-01-01"].includes(campaignDate());
     const campaignValid=v=>v&&typeof v.id==="string"&&/^\d+$/.test(v.id)&&[v.limit,v.count,v.remaining,v.revision].every(Number.isSafeInteger)&&v.limit>=0&&v.count>=0&&v.count<=v.limit&&v.remaining===v.limit-v.count&&v.revision>=0;
     const campaignKey=id=>"tck-campaign-20261230:"+id;
     function campaignPending(id){try{const j=JSON.parse(sessionStorage.getItem(campaignKey(id))||"null");if(j&&j.id===id&&typeof j.key==="string"&&Number.isSafeInteger(j.count)&&Number.isSafeInteger(j.revision))return j;}catch{}return null;}
@@ -3222,7 +3222,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       const label=n.querySelector("span");
       if(!campaignCount.live){label.textContent=campaignCount.loading?"限定募集枚数を確認中…":"限定募集枚数は未確認・入力停止中";}
       else if(!campaignCount.active){label.textContent="限定募集の受付期間外";}
-      else {const rows=[...campaignCount.items.values()];label.textContent="限定募集（12/30–31）｜累計 "+rows.reduce((n,x)=>n+x.count,0)+" / "+rows.reduce((n,x)=>n+x.limit,0)+" 枚｜残り "+rows.reduce((n,x)=>n+x.remaining,0)+"枚";}
+      else {const rows=[...campaignCount.items.values()];label.textContent="限定募集（12/30〜1/1）｜累計 "+rows.reduce((n,x)=>n+x.count,0)+" / "+rows.reduce((n,x)=>n+x.limit,0)+" 枚｜残り "+rows.reduce((n,x)=>n+x.remaining,0)+"枚";}
       n.querySelector("button").disabled=campaignCount.loading;
     }
     function campaignApplyState(){let changed=false;for(const item of database.psa||[]){if(item._campaignBaseClosed===undefined)item._campaignBaseClosed=!!item.is_closed;const row=campaignCount.items.get(item.id),closed=item._campaignBaseClosed||!!(campaignPeriod()&&campaignCount.active&&row?.remaining===0);if(item.is_closed!==closed){item.is_closed=closed;changed=true}}return changed}
@@ -3236,7 +3236,7 @@ body.oroshi-mode .keyboard-hint,body.oroshi-mode .batch-panel{display:none!impor
       });
     }
     async function campaignLoad(force=false){
-      if(!campaignPeriod()){campaignCount.active=false;campaignCount.live=false;campaignRefreshControls();return;}
+      if(!campaignPeriod()){campaignCount.active=false;campaignCount.live=false;const changed=campaignApplyState();campaignRefreshControls();if(changed&&state.feedManifest&&!document.activeElement?.matches("[data-campaign-id] input"))applyFilters(true);return;}
       if(campaignCount.loading||(!force&&Date.now()-campaignCount.last<45000))return;
       const seq=++campaignCount.seq;campaignCount.loading=true;campaignStatus();
       try{
